@@ -58,7 +58,6 @@ public class Intake implements Subsystem {
         intakeSensorThree = hwMap.get(DigitalChannel.class, "intake_sensor_four");
         intakeSensorFour = hwMap.get(DigitalChannel.class, "intake_sensor_three");
 
-
         intakeSensorOne.setMode(DigitalChannel.Mode.INPUT);
         intakeSensorThree.setMode(DigitalChannel.Mode.INPUT);
         intakeSensorFour.setMode(DigitalChannel.Mode.INPUT);
