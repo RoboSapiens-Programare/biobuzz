@@ -2,11 +2,9 @@ package org.firstinspires.ftc.teamcode.robot.subsystems;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DistanceSensor;
+import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 
 @Configurable
@@ -25,34 +23,51 @@ public class Intake implements Subsystem {
     private final Roller rollerOne = new Roller();
     private final Roller rollerTwo = new Roller();
 
-    private final DistanceSensor pollenOneSensor;
-    private final DistanceSensor pollenThreeSensor;
+    private final DigitalChannel intakeSensorOne;
+    private final DigitalChannel intakeSensorThree;
+    private final DigitalChannel intakeSensorFour;
 
-    private static final long SENSOR_POLL_MS = 300;
+    private static final long SENSOR_DEBOUNCE_MS = 20;
 
-    private final ElapsedTime sensorTimer = new ElapsedTime();
-
-    private double pollenOneDistance = Double.POSITIVE_INFINITY;
-    private double pollenThreeDistance = Double.POSITIVE_INFINITY;
     private Mode mode = Mode.IDLE;
 
-    public static double MIN_DISTANCE = 5;
     public static double PULL_POWER = 0.86;
     private boolean force = false;
     private int ballCount = 0;
+
+    private boolean occupiedOne;
+    private boolean occupiedFour;
+    private boolean occupiedThree;
+    private boolean staged;
+
+    private long pendingSinceOneMs;
+    private long pendingSinceTwoMs;
+    private long pendingSinceThreeMs;
 
     private final Servo flowerLeft, flowerRight;
     private FlowerPosition flowerPosition;
 
     public Intake(HardwareMap hwMap) {
-        rollerOne.addMotor(hwMap.get(DcMotorEx.class, "roller_motor"), true);
-        rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_motor_2"));
+        rollerOne.addMotor(hwMap.get(DcMotorEx.class, "roller_one"), true);
+        rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_two"));
 
         rollerOne.setPower(PULL_POWER);
         rollerTwo.setPower(0.41);
 
-        pollenOneSensor = hwMap.get(DistanceSensor.class, "pollen_one_sensor");
-        pollenThreeSensor = hwMap.get(DistanceSensor.class, "pollen_three_sensor");
+        intakeSensorOne = hwMap.get(DigitalChannel.class, "intake_sensor_one");
+        intakeSensorThree = hwMap.get(DigitalChannel.class, "intake_sensor_four");
+        intakeSensorFour = hwMap.get(DigitalChannel.class, "intake_sensor_three");
+
+
+        intakeSensorOne.setMode(DigitalChannel.Mode.INPUT);
+        intakeSensorThree.setMode(DigitalChannel.Mode.INPUT);
+        intakeSensorFour.setMode(DigitalChannel.Mode.INPUT);
+
+        occupiedOne = !intakeSensorOne.getState();
+        occupiedFour = !intakeSensorFour.getState();
+        occupiedThree = !intakeSensorThree.getState();
+        ballCount = (occupiedOne ? 1 : 0) + (occupiedFour ? 1 : 0) + (occupiedThree ? 1 : 0);
+        staged = occupiedOne && occupiedThree;
 
         flowerLeft = hwMap.get(Servo.class, "left_flower_servo");
         flowerRight = hwMap.get(Servo.class, "right_flower_servo");
@@ -105,30 +120,54 @@ public class Intake implements Subsystem {
     @Override
     public void init() {
         mode = Mode.IDLE;
-        sensorTimer.reset();
 
         raiseFlower();
     }
 
     @Override
     public void update() {
-        if (sensorTimer.milliseconds() > SENSOR_POLL_MS) {
-            pollenOneDistance = pollenOneSensor.getDistance(DistanceUnit.CM);
-            pollenThreeDistance = pollenThreeSensor.getDistance(DistanceUnit.CM);
+        long now = System.currentTimeMillis();
+        boolean changed = false;
 
-            ballCount = 0;
-            ballCount += pollenOneDistance < MIN_DISTANCE ? 1 : 0;
-            ballCount += pollenThreeDistance < MIN_DISTANCE ? 1 : 0;
-
-            sensorTimer.reset();
+        boolean rawOne = !intakeSensorOne.getState();
+        if (rawOne == occupiedOne) {
+            pendingSinceOneMs = 0;
+        } else if (pendingSinceOneMs == 0) {
+            pendingSinceOneMs = now;
+        } else if (now - pendingSinceOneMs >= SENSOR_DEBOUNCE_MS) {
+            occupiedOne = rawOne;
+            pendingSinceOneMs = 0;
+            changed = true;
         }
 
-        boolean staged = pollenOneDistance < MIN_DISTANCE && pollenThreeDistance < MIN_DISTANCE;
-        applyMode(staged);
+        boolean rawTwo = !intakeSensorFour.getState();
+        if (rawTwo == occupiedFour) {
+            pendingSinceTwoMs = 0;
+        } else if (pendingSinceTwoMs == 0) {
+            pendingSinceTwoMs = now;
+        } else if (now - pendingSinceTwoMs >= SENSOR_DEBOUNCE_MS) {
+            occupiedFour = rawTwo;
+            pendingSinceTwoMs = 0;
+            changed = true;
+        }
 
-        //        if (rollerTwo.getMaxCurrent() > 6) {
-        //            rollerTwoDisabled = true;
-        //        }
+        boolean rawThree = !intakeSensorThree.getState();
+        if (rawThree == occupiedThree) {
+            pendingSinceThreeMs = 0;
+        } else if (pendingSinceThreeMs == 0) {
+            pendingSinceThreeMs = now;
+        } else if (now - pendingSinceThreeMs >= SENSOR_DEBOUNCE_MS) {
+            occupiedThree = rawThree;
+            pendingSinceThreeMs = 0;
+            changed = true;
+        }
+
+        if (changed) {
+            ballCount = (occupiedOne ? 1 : 0) + (occupiedFour ? 1 : 0) + (occupiedThree ? 1 : 0);
+            staged = occupiedOne && occupiedThree;
+        }
+
+        applyMode(staged);
 
         rollerOne.update();
         rollerTwo.update();
@@ -159,9 +198,6 @@ public class Intake implements Subsystem {
     @Override
     public void reset() {
         mode = Mode.IDLE;
-        pollenOneDistance = Double.POSITIVE_INFINITY;
-        pollenThreeDistance = Double.POSITIVE_INFINITY;
-        sensorTimer.reset();
     }
 
     @Override

@@ -50,9 +50,9 @@ public class Outtake implements Subsystem {
     private final CachingServo hood;
 
     public Outtake(HardwareMap hwMap) {
-        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel"), true)
-                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_2"))
-                .setEncoder(hwMap.get(DcMotorEx.class, "flywheel"))
+        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"), true)
+                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"))
+                .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setPIDConstants(kP, kI, kD)
                 .setFFConstants(kS, kV, 0)
                 .setTolerance(10)
@@ -63,9 +63,9 @@ public class Outtake implements Subsystem {
 
         hood = new CachingServo(hwMap.get(Servo.class, "hood"));
 
-        pivot_left = new CachingServo(hwMap.get(Servo.class, "pivot_left"));
+        pivot_left = new CachingServo(hwMap.get(Servo.class, "turret_left"));
 
-        pivot_right = new CachingServo(hwMap.get(Servo.class, "pivot_right"));
+        pivot_right = new CachingServo(hwMap.get(Servo.class, "turret_right"));
 
         pivot_left.setCachingTolerance(PIVOT_TOLERANCE);
         pivot_right.setCachingTolerance(PIVOT_TOLERANCE);
