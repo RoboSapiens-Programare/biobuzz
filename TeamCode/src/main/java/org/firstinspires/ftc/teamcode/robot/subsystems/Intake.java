@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import org.firstinspires.ftc.teamcode.mechanisms.DebouncedSensor;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 
 @Configurable
@@ -23,15 +24,15 @@ public class Intake implements Subsystem {
     private final Roller rollerOne = new Roller();
     private final Roller rollerTwo = new Roller();
 
-    private final DigitalChannel intakeSensorOne;
-    private final DigitalChannel intakeSensorThree;
-    private final DigitalChannel intakeSensorFour;
+    private final DebouncedSensor sensorOne;
+    private final DebouncedSensor sensorThree;
+    private final DebouncedSensor sensorFour;
 
     private static final long SENSOR_DEBOUNCE_MS = 20;
+    private static final long POLL_INTERVAL_MS = 100;
 
     private Mode mode = Mode.IDLE;
 
-    public static double PULL_POWER = 0.86;
     private boolean force = false;
     private int ballCount = 0;
 
@@ -47,6 +48,10 @@ public class Intake implements Subsystem {
     private final Servo flowerLeft, flowerRight;
     private FlowerPosition flowerPosition;
 
+    /* CONFIGURABLES */
+    public static double PULL_POWER = 0.86;
+    public static boolean USE_INTAKE_SENSORS = false;
+
     public Intake(HardwareMap hwMap) {
         rollerOne.addMotor(hwMap.get(DcMotorEx.class, "roller_one"), true);
         rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_two"));
@@ -54,19 +59,22 @@ public class Intake implements Subsystem {
         rollerOne.setPower(PULL_POWER);
         rollerTwo.setPower(0.41);
 
-        intakeSensorOne = hwMap.get(DigitalChannel.class, "intake_sensor_one");
-        intakeSensorThree = hwMap.get(DigitalChannel.class, "intake_sensor_four");
-        intakeSensorFour = hwMap.get(DigitalChannel.class, "intake_sensor_three");
+        if (USE_INTAKE_SENSORS) {
+            sensorOne = new DebouncedSensor(
+                    hwMap.get(DigitalChannel.class, "intake_sensor_one"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorThree = new DebouncedSensor(
+                    hwMap.get(DigitalChannel.class, "intake_sensor_three"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorFour = new DebouncedSensor(
+                    hwMap.get(DigitalChannel.class, "intake_sensor_four"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
 
-        intakeSensorOne.setMode(DigitalChannel.Mode.INPUT);
-        intakeSensorThree.setMode(DigitalChannel.Mode.INPUT);
-        intakeSensorFour.setMode(DigitalChannel.Mode.INPUT);
+            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
 
-        occupiedOne = !intakeSensorOne.getState();
-        occupiedFour = !intakeSensorFour.getState();
-        occupiedThree = !intakeSensorThree.getState();
-        ballCount = (occupiedOne ? 1 : 0) + (occupiedFour ? 1 : 0) + (occupiedThree ? 1 : 0);
-        staged = occupiedOne && occupiedThree;
+        } else {
+            sensorOne = null;
+            sensorThree = null;
+            sensorFour = null;
+        }
 
         flowerLeft = hwMap.get(Servo.class, "left_flower_servo");
         flowerRight = hwMap.get(Servo.class, "right_flower_servo");
@@ -125,54 +133,29 @@ public class Intake implements Subsystem {
 
     @Override
     public void update() {
-        long now = System.currentTimeMillis();
-        boolean changed = false;
-
-        boolean rawOne = !intakeSensorOne.getState();
-        if (rawOne == occupiedOne) {
-            pendingSinceOneMs = 0;
-        } else if (pendingSinceOneMs == 0) {
-            pendingSinceOneMs = now;
-        } else if (now - pendingSinceOneMs >= SENSOR_DEBOUNCE_MS) {
-            occupiedOne = rawOne;
-            pendingSinceOneMs = 0;
-            changed = true;
-        }
-
-        boolean rawTwo = !intakeSensorFour.getState();
-        if (rawTwo == occupiedFour) {
-            pendingSinceTwoMs = 0;
-        } else if (pendingSinceTwoMs == 0) {
-            pendingSinceTwoMs = now;
-        } else if (now - pendingSinceTwoMs >= SENSOR_DEBOUNCE_MS) {
-            occupiedFour = rawTwo;
-            pendingSinceTwoMs = 0;
-            changed = true;
-        }
-
-        boolean rawThree = !intakeSensorThree.getState();
-        if (rawThree == occupiedThree) {
-            pendingSinceThreeMs = 0;
-        } else if (pendingSinceThreeMs == 0) {
-            pendingSinceThreeMs = now;
-        } else if (now - pendingSinceThreeMs >= SENSOR_DEBOUNCE_MS) {
-            occupiedThree = rawThree;
-            pendingSinceThreeMs = 0;
-            changed = true;
-        }
-
-        if (changed) {
-            ballCount = (occupiedOne ? 1 : 0) + (occupiedFour ? 1 : 0) + (occupiedThree ? 1 : 0);
-            staged = occupiedOne && occupiedThree;
-        }
-
-        applyMode(staged);
+        updateSensors();
+        applyMode();
 
         rollerOne.update();
         rollerTwo.update();
     }
 
-    private void applyMode(boolean staged) {
+    private void updateSensors() {
+        if (!USE_INTAKE_SENSORS) {
+            staged = false;
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        boolean changed = sensorOne.update(now) | sensorThree.update(now) | sensorFour.update(now);
+
+        if (changed) {
+            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
+        }
+    }
+
+    private void applyMode() {
         switch (mode) {
             case PULL:
                 rollerOne.pull();
