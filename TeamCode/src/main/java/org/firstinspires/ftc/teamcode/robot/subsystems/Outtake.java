@@ -18,7 +18,7 @@ public class Outtake implements Subsystem {
 
     private final CachingServo gate;
     private final CachingServo pivot_left, pivot_right;
-    public static final double PIVOT_RANGE = Math.toRadians((double) (360 * 3) / 4);
+    public static final double PIVOT_RANGE = Math.toRadians(360.0 * (20.0 / 90.0) * (128.0 / 32.0));
     private static final double PIVOT_TOLERANCE = 0.002;
     public static double aimOffset = Math.toRadians(0);
 
@@ -34,8 +34,8 @@ public class Outtake implements Subsystem {
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
-    public static double GATE_OPEN = 0.76;
-    public static double GATE_CLOSED = 0.63;
+    public static double GATE_OPEN = 0.54;
+    public static double GATE_CLOSED = 0.45;
 
     public static double kP = 0.0202;
     public static double kI = 1.2002;
@@ -50,8 +50,8 @@ public class Outtake implements Subsystem {
     private final CachingServo hood;
 
     public Outtake(HardwareMap hwMap) {
-        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"), true)
-                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"))
+        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"))
+                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"), true)
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setPIDConstants(kP, kI, kD)
                 .setFFConstants(kS, kV, 0)
@@ -114,11 +114,11 @@ public class Outtake implements Subsystem {
             setGate(GATE_CLOSED);
         }
 
-        if (tracker != null && Tracker.isEnabled() && !Robot.TUNING) {
-            setHood(tracker.getHood());
-        } else {
-            setHood(hoodAngle);
-        }
+        //        if (tracker != null && Tracker.isEnabled() && !Robot.TUNING) {
+        //            setHood(tracker.getHood());
+        //        } else {
+        setHood(hoodAngle);
+        //        }
     }
 
     public void setHood(double position) {

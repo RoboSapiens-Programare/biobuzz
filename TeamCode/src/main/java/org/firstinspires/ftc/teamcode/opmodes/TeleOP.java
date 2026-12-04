@@ -79,9 +79,9 @@ public class TeleOP extends RobotOpMode {
         front_right = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "front_right"));
         rear_left = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "rear_left"));
         rear_right = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "rear_right"));
-        roller1 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_motor"));
-        roller2 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_motor_2"));
-        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "flywheel"));
+        roller1 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_one"));
+        roller2 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_two"));
+        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "flywheel_one"));
 
         // Set initial state actions safely on init
         //        follower.setPose(new Pose(7.2, 8, Math.PI / 2));

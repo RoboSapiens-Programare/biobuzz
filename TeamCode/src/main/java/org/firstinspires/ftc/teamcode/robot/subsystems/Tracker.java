@@ -27,7 +27,7 @@ public class Tracker implements Subsystem {
     // Hysteresis on the hive switch so the aim does not flap near the midline.
     private static final double SWITCH_TO_LEFT_Y = 73;
     private static final double SWITCH_TO_RIGHT_Y = 71;
-    private static final double MAX_RANGE = Math.toRadians((double) (360 * 3) / 4 - 30);
+    private static final double MAX_RANGE = Math.toRadians(360.0 * (20.0 / 90.0) * (128.0 / 32.0));
     private static double lastTof = 0;
 
     private static boolean sotmEnabled = false;
