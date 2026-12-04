@@ -109,7 +109,7 @@ public final class RobotCommands {
 
     private static void stopFiringNow(Outtake outtake, Intake intake) {
         outtake.setFiring(false);
-        outtake.startIdling();
+//        outtake.startIdling();
         intake.idle();
     }
 

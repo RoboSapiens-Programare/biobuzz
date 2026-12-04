@@ -63,7 +63,7 @@ public class TeleOP extends RobotOpMode {
             flywheelCurrent = "",
             intakeMax = "";
 
-    private double tuningVelocity = 1100;
+    private double tuningVelocity = 2100;
 
     private static boolean onRise(boolean now, boolean last) {
         return now && !last;

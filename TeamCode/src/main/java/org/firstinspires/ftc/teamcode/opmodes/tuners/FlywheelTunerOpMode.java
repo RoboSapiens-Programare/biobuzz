@@ -36,7 +36,7 @@ public class FlywheelTunerOpMode extends OpMode {
     /** One entry per flywheel motor. The first entry is the velocity encoder. */
     protected TelemetryManager.TelemetryWrapper telemetry;
 
-    private static final MotorSpec[] MOTORS = {new MotorSpec("flywheel", true), new MotorSpec("flywheel_2", false)};
+    private static final MotorSpec[] MOTORS = {new MotorSpec("flywheel_one", false), new MotorSpec("flywheel_two", true)};
 
     // FF ramp stage
     private static final double MAX_POWER = 0.8;
@@ -205,7 +205,7 @@ public class FlywheelTunerOpMode extends OpMode {
      * (i.e. launches the ring), matching the Outtake subsystem convention.
      */
     private double getVelocity() {
-        return encoder.getVelocity() * (MOTORS[0].reversed ? 1 : -1);
+        return encoder.getVelocity() * (MOTORS[0].reversed ? -1 : 1);
     }
 
     private void setAllPower(double power) {

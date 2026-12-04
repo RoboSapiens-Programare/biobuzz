@@ -14,12 +14,10 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 public class OuttakeUpdateOpMode extends RobotOpMode {
     public static double TARGET_VELOCITY = 1630;
 
-    private DcMotorEx flywheel;
 
     @Override
     protected void onInit() {
 
-        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "flywheel"));
         robot.outtake.stopIdling();
         robot.outtake.setTracker(null);
         Tracker.setEnabled(true);
@@ -45,6 +43,5 @@ public class OuttakeUpdateOpMode extends RobotOpMode {
         t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
         t.addData("Distance", String.format("%.1f", robot.follower.pose().distance(Tracker.getTrackPose())));
 
-        t.addData("Motor current", flywheel.getCurrent(CurrentUnit.AMPS));
     }
 }

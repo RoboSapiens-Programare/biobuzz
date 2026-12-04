@@ -18,7 +18,7 @@ public class Outtake implements Subsystem {
 
     private final CachingServo gate;
     private final CachingServo pivot_left, pivot_right;
-    public static final double PIVOT_RANGE = Math.toRadians(360.0 * (20.0 / 90.0) * (128.0 / 32.0));
+    public static final double PIVOT_RANGE = Math.toRadians(360.0 * (90.0 / 20.0) * (32.0 / 128.0));
     private static final double PIVOT_TOLERANCE = 0.002;
     public static double aimOffset = Math.toRadians(0);
 
@@ -34,12 +34,12 @@ public class Outtake implements Subsystem {
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
-    public static double GATE_OPEN = 0.54;
+    public static double GATE_OPEN = 0.56;
     public static double GATE_CLOSED = 0.45;
 
-    public static double kP = 0.0202;
-    public static double kI = 1.2002;
-    public static double kD = 0.0001;
+    public static double kP = 0.0102;
+    public static double kI = 0.82;
+    public static double kD = 0.0004;
     public static double kS = 0.0911;
     public static double kV = 0.0004;
 
@@ -55,7 +55,7 @@ public class Outtake implements Subsystem {
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setPIDConstants(kP, kI, kD)
                 .setFFConstants(kS, kV, 0)
-                .setTolerance(10)
+                .setTolerance(20)
                 .setIntegralTolerance(15)
                 .setIdlingPower(0.2);
 
@@ -73,7 +73,7 @@ public class Outtake implements Subsystem {
 
     @Override
     public void init() {
-        //        aimAt(0);
+                aimAt(0);
     }
 
     @Override
@@ -108,17 +108,17 @@ public class Outtake implements Subsystem {
 
         flywheel.update();
 
-        if (firing && flywheel.mode == Flywheel.FlywheelMode.PRIMED && shootReady()) {
+        if (firing) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
         }
 
-        //        if (tracker != null && Tracker.isEnabled() && !Robot.TUNING) {
-        //            setHood(tracker.getHood());
-        //        } else {
-        setHood(hoodAngle);
-        //        }
+        if (tracker != null && Tracker.isEnabled() && !Robot.TUNING) {
+            setHood(tracker.getHood());
+        } else {
+            setHood(hoodAngle);
+        }
     }
 
     public void setHood(double position) {
