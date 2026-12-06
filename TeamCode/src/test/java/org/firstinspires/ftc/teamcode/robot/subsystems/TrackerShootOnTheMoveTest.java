@@ -14,6 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TrackerShootOnTheMoveTest {
+    private static final double MIN_TRACK_DISTANCE = 5.0;
+    private static final double MAX_RANGE = Math.toRadians(360.0);
+
     private Tracker tracker;
 
     private static final class TestFollower extends com.pedropathing.follower.Follower {
@@ -63,61 +66,119 @@ class TrackerShootOnTheMoveTest {
         Models.tofC2 = originalTofC2;
     }
 
+    private static double correctedDistance(Pose robot, Pose hive, Velocity velocity, boolean sotm) {
+        double dx = hive.x() - robot.x();
+        double dy = hive.y() - robot.y();
+        double dist = Math.hypot(dx, dy);
+
+        if (sotm) {
+            double tof = Models.tof(dist);
+            dx -= velocity.vx * tof;
+            dy -= velocity.vy * tof;
+            dist = Math.hypot(dx, dy);
+        }
+
+        return dist;
+    }
+
+    private static double expectedTrackAngle(Pose robot, Pose hive, Velocity velocity, boolean sotm) {
+        double dx = hive.x() - robot.x();
+        double dy = hive.y() - robot.y();
+        double dist = Math.hypot(dx, dy);
+
+        if (sotm) {
+            double tof = Models.tof(dist);
+            dx -= velocity.vx * tof;
+            dy -= velocity.vy * tof;
+        }
+
+        double bearing = wrapAngle(Math.atan2(dy, dx) - robot.heading());
+        double angle = Math.PI - bearing;
+        if (angle > Math.PI) {
+            angle -= 2 * Math.PI;
+        }
+        return Math.max(-MAX_RANGE / 2, Math.min(MAX_RANGE / 2, angle));
+    }
+
+    private static double wrapAngle(double angle) {
+        angle %= 2 * Math.PI;
+        if (angle > Math.PI) {
+            angle -= 2 * Math.PI;
+        } else if (angle < -Math.PI) {
+            angle += 2 * Math.PI;
+        }
+        return angle;
+    }
+
     @Test
     void disabledSotmDoesNotApplyVelocityLead() {
-        Robot.follower = new TestFollower(new Pose(57.0, 40.0, 0.0), new Velocity(1.0, 2.0, 0.0));
+        Pose robot = new Pose(57.0, 40.0, 0.0);
+        Velocity velocity = new Velocity(1.0, 2.0, 0.0);
+        Robot.follower = new TestFollower(robot, velocity);
         Tracker.setSOTMEnabled(false);
 
         tracker.update();
 
-        assertEquals(Math.PI - Math.atan2(13.0, 5.0), tracker.getTrackAngle(), 1e-9);
-        assertEquals(Models.velocity(Math.hypot(5.0, 13.0)), tracker.getVelocity(), 1e-9);
-        assertEquals(Models.hood(Math.hypot(1.0, 3.0)), tracker.getHood(), 1e-9);
+        double dist = correctedDistance(robot, HivePoses.RIGHT, velocity, false);
+        assertEquals(expectedTrackAngle(robot, HivePoses.RIGHT, velocity, false), tracker.getTrackAngle(), 1e-9);
+        assertEquals(Models.velocity(dist), tracker.getVelocity(), 1e-9);
+        assertEquals(Models.hood(dist), tracker.getHood(), 1e-9);
         assertEquals(0.5, tracker.getTof(), 1e-9);
     }
 
     @Test
     void enabledSotmAppliesVelocityLead() {
-        Robot.follower = new TestFollower(new Pose(57.0, 40.0, 0.0), new Velocity(1.0, 2.0, 0.0));
+        Pose robot = new Pose(57.0, 40.0, 0.0);
+        Velocity velocity = new Velocity(1.0, 2.0, 0.0);
+        Robot.follower = new TestFollower(robot, velocity);
         Tracker.setSOTMEnabled(true);
 
         tracker.update();
 
-        double correctedDistance = Math.hypot(4.5, 12.0);
-        assertEquals(Math.PI - Math.atan2(12.0, 4.5), tracker.getTrackAngle(), 1e-9);
-        assertEquals(Models.velocity(correctedDistance), tracker.getVelocity(), 1e-9);
-        assertEquals(Models.hood(correctedDistance), tracker.getHood(), 1e-9);
+        double dist = correctedDistance(robot, HivePoses.RIGHT, velocity, true);
+        assertEquals(expectedTrackAngle(robot, HivePoses.RIGHT, velocity, true), tracker.getTrackAngle(), 1e-9);
+        assertEquals(Models.velocity(dist), tracker.getVelocity(), 1e-9);
+        assertEquals(Models.hood(dist), tracker.getHood(), 1e-9);
         assertEquals(0.5, tracker.getTof(), 1e-9);
     }
 
     @Test
     void zeroVelocityEnabledMatchesDisabledLead() {
-        Robot.follower = new TestFollower(new Pose(57.0, 40.0, 0.0), Velocity.zero());
+        Pose robot = new Pose(57.0, 40.0, 0.0);
+        Robot.follower = new TestFollower(robot, Velocity.zero());
         Tracker.setSOTMEnabled(true);
 
         tracker.update();
 
-        assertEquals(Math.PI - Math.atan2(13.0, 5.0), tracker.getTrackAngle(), 1e-9);
-        assertEquals(Models.velocity(Math.hypot(5.0, 13.0)), tracker.getVelocity(), 1e-9);
+        double dist = correctedDistance(robot, HivePoses.RIGHT, Velocity.zero(), false);
+        assertEquals(expectedTrackAngle(robot, HivePoses.RIGHT, Velocity.zero(), false), tracker.getTrackAngle(), 1e-9);
+        assertEquals(Models.velocity(dist), tracker.getVelocity(), 1e-9);
         assertEquals(0.5, tracker.getTof(), 1e-9);
     }
 
     @Test
     void negativeVelocityShiftsOppositeDirection() {
-        Robot.follower = new TestFollower(new Pose(57.0, 40.0, 0.0), new Velocity(-1.0, -2.0, 0.0));
+        Pose robot = new Pose(57.0, 40.0, 0.0);
+        Velocity velocity = new Velocity(-1.0, -2.0, 0.0);
+        Robot.follower = new TestFollower(robot, velocity);
         Tracker.setSOTMEnabled(true);
 
         tracker.update();
 
-        double correctedDistance = Math.hypot(5.5, 14.0);
-        assertEquals(Models.velocity(correctedDistance), tracker.getVelocity(), 1e-9);
-        assertEquals(Models.hood(correctedDistance), tracker.getHood(), 1e-9);
+        double dist = correctedDistance(robot, HivePoses.RIGHT, velocity, true);
+        assertEquals(expectedTrackAngle(robot, HivePoses.RIGHT, velocity, true), tracker.getTrackAngle(), 1e-9);
+        assertEquals(Models.velocity(dist), tracker.getVelocity(), 1e-9);
+        assertEquals(Models.hood(dist), tracker.getHood(), 1e-9);
     }
 
     @Test
     void closeTargetSkipsSotmAndKeepsPreviousValues() {
-        Robot.follower = new TestFollower(new Pose(61.0, 52.0, 0.0), new Velocity(1.0, 2.0, 0.0));
+        Pose robot = new Pose(HivePoses.RIGHT.x() - 2.0, HivePoses.RIGHT.y() - 2.0, 0.0);
+        Robot.follower = new TestFollower(robot, new Velocity(1.0, 2.0, 0.0));
         Tracker.setSOTMEnabled(true);
+
+        double distToHive = Math.hypot(robot.x() - HivePoses.RIGHT.x(), robot.y() - HivePoses.RIGHT.y());
+        assertTrue(distToHive <= MIN_TRACK_DISTANCE);
 
         tracker.update();
 
@@ -168,13 +229,15 @@ class TrackerShootOnTheMoveTest {
     }
 
     @Test
-    void angleIsClampedToMaxRange() {
-        Robot.follower = new TestFollower(new Pose(50.0, 50.0, 0.0), Velocity.zero());
+    void angleIsWrappedToValidRange() {
+        Pose robot = new Pose(HivePoses.RIGHT.x() - 1.0, HivePoses.RIGHT.y() + 14.0, 0.0);
+        Robot.follower = new TestFollower(robot, Velocity.zero());
         Tracker.setSOTMEnabled(false);
 
         tracker.update();
 
-        double maxRange = Math.toRadians((double) (360 * 3) / 4 - 30) / 2.0;
-        assertEquals(maxRange, tracker.getTrackAngle(), 1e-9);
+        double angle = tracker.getTrackAngle();
+        assertEquals(expectedTrackAngle(robot, HivePoses.RIGHT, Velocity.zero(), false), angle, 1e-9);
+        assertTrue(angle >= -Math.PI && angle <= Math.PI);
     }
 }

@@ -4,7 +4,7 @@ package org.firstinspires.ftc.teamcode.utils.ControlSystems;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
-public class PIDFController {
+public class PIDFController extends Controller {
     // 1. TUNING VARIABLES (Not static, so you can have multiple PIDs)
     public double kP;
     public double kI;
@@ -45,6 +45,12 @@ public class PIDFController {
         this.setpoint = setpoint;
     }
 
+    @Override
+    public void setTargetVelocity(double velocity) {
+        setSetpoint(velocity);
+    }
+
+    @Override
     public double update(double currentValue) {
         double timeChange = timer.seconds();
 
@@ -90,18 +96,25 @@ public class PIDFController {
         return Range.clip(output, minOutput, maxOutput);
     }
 
+    @Override
     public void reset() {
         integral = 0;
         previousError = 0;
         timer.reset();
     }
 
+    @Override
     public void setTolerance(double tolerance) {
         this.tolerance = tolerance;
     }
 
     public void setIntegralTolerance(double integralTolerance) {
         this.integralTolerance = integralTolerance;
+    }
+
+    @Override
+    public boolean velocityReached() {
+        return targetReached();
     }
 
     public boolean targetReached() {

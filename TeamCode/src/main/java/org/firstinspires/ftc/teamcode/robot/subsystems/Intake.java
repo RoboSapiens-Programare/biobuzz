@@ -56,7 +56,7 @@ public class Intake implements Subsystem {
         rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_two"));
 
         rollerOne.setPower(PULL_POWER);
-        rollerTwo.setPower(0.41);
+        rollerTwo.setPower(PULL_POWER);
 
         if (USE_INTAKE_SENSORS) {
             sensorOne = new DebouncedSensor(

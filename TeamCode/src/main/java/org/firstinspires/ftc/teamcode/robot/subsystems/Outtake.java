@@ -37,11 +37,11 @@ public class Outtake implements Subsystem {
     public static double GATE_OPEN = 0.56;
     public static double GATE_CLOSED = 0.45;
 
-    public static double kP = 0.0102;
-    public static double kI = 0.82;
-    public static double kD = 0.0004;
-    public static double kS = 0.0911;
-    public static double kV = 0.0004;
+    public static double kP = 0.0132;
+    public static double kI = 0.3770;
+    public static double kD = 0.0001;
+    public static double kS = 0.0667;
+    public static double kV = 0.0003;
 
     public double pos = 0;
     public static double hoodAngle = 0.05;
@@ -56,7 +56,7 @@ public class Outtake implements Subsystem {
                 .setPIDConstants(kP, kI, kD)
                 .setFFConstants(kS, kV, 0)
                 .setTolerance(20)
-                .setIntegralTolerance(15)
+                .setIntegralTolerance(30)
                 .setIdlingPower(0.2);
 
         gate = new CachingServo(hwMap.get(Servo.class, "gate"));
@@ -73,7 +73,7 @@ public class Outtake implements Subsystem {
 
     @Override
     public void init() {
-                aimAt(0);
+        //        aimAt(0)
     }
 
     @Override

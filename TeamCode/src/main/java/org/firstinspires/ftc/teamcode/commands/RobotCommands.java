@@ -66,9 +66,7 @@ public final class RobotCommands {
                     }
 
                     if (firing[0]) {
-                        feedIfReady(outtake, intake, feeding);
-                    } else {
-                        intake.idle();
+                        intake.pullBalls(true);
                     }
                 })
                 .setDone(() -> !held.getAsBoolean())
@@ -109,7 +107,7 @@ public final class RobotCommands {
 
     private static void stopFiringNow(Outtake outtake, Intake intake) {
         outtake.setFiring(false);
-//        outtake.startIdling();
+        //        outtake.startIdling();
         intake.idle();
     }
 

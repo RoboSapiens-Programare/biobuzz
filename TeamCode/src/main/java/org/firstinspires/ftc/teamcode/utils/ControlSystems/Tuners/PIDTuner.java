@@ -94,8 +94,14 @@ public class PIDTuner {
     }
 
     public void computeCoefficients() {
-        int recordedCycles = currentCycle - 1;
+        computeCoefficients(totalPeriod, totalAmplitude, currentCycle - 1);
+    }
 
+    /**
+     * Package-private seam so the Ziegler-Nichols math can be tested without running the relay
+     * loop or waiting on timers.
+     */
+    void computeCoefficients(double totalPeriod, double totalAmplitude, int recordedCycles) {
         if (recordedCycles <= 0 || totalAmplitude == 0) {
             state = TuningStates.FAILED;
             return;

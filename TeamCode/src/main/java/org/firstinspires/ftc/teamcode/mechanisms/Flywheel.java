@@ -6,15 +6,19 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 import java.util.ArrayList;
 import java.util.List;
+import org.firstinspires.ftc.teamcode.utils.ControlSystems.Controller;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.FFController;
+import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
 
 public class Flywheel implements Mechanism {
-    private final FFController ffController = new FFController(0, 0, 0, 0, 0, 0);
+    private Controller controller = new FFController(0, 0, 0, 0, 0, 0);
 
     private final List<CachingDcMotorEx> motors = new ArrayList<>();
     private CachingDcMotorEx encoder;
     public double idlingPower = 0;
     private double targetVelocity;
+    private double tolerance = Double.NaN;
+    private double integralTolerance = Double.NaN;
     private double lastPower = Double.NaN;
 
     public enum FlywheelMode {
@@ -46,27 +50,72 @@ public class Flywheel implements Mechanism {
         return addMotor(motor, false);
     }
 
+    /**
+     * Replaces the active velocity controller. The flywheel's current target velocity and tolerance
+     * are copied to the new controller before it is reset.
+     */
+    public void setController(Controller controller) {
+        if (controller == null) {
+            throw new IllegalArgumentException("controller must not be null");
+        }
+
+        this.controller = controller;
+        controller.setTargetVelocity(targetVelocity);
+
+        if (!Double.isNaN(tolerance)) {
+            controller.setTolerance(tolerance);
+        }
+
+        if (controller instanceof FFController && !Double.isNaN(integralTolerance)) {
+            ((FFController) controller).setIntegralTolerance(integralTolerance);
+        }
+
+        controller.reset();
+    }
+
+    public Controller getController() {
+        return controller;
+    }
+
+    /**
+     * @deprecated Configure and attach a controller with {@link #setController(Controller)} instead.
+     */
+    @Deprecated
     public Flywheel setPIDConstants(double kP, double kI, double kD) {
-        ffController.setPIDConstants(kP, kI, kD);
+        if (controller instanceof FFController) {
+            ((FFController) controller).setPIDConstants(kP, kI, kD);
+        }
 
         return this;
     }
 
+    /**
+     * @deprecated Configure and attach a controller with {@link #setController(Controller)} instead.
+     */
+    @Deprecated
     public Flywheel setFFConstants(double kS, double kV, double kA) {
-        ffController.kS = kS;
-        ffController.kV = kV;
-        ffController.kA = kA;
+        if (controller instanceof FFController) {
+            FFController ffController = (FFController) controller;
+            ffController.kS = kS;
+            ffController.kV = kV;
+            ffController.kA = kA;
+        } else if (controller instanceof PFFController) {
+            PFFController pffController = (PFFController) controller;
+            pffController.kS = kS;
+            pffController.kV = kV;
+            pffController.kA = kA;
+        }
 
         return this;
     }
 
     public void setTargetVelocity(double velocity) {
         targetVelocity = velocity;
-        ffController.setTargetVelocity(velocity);
+        controller.setTargetVelocity(velocity);
     }
 
     public boolean velocityReached() {
-        return ffController.velocityReached();
+        return controller.velocityReached();
     }
 
     public double getCurrentVelocity() {
@@ -78,12 +127,21 @@ public class Flywheel implements Mechanism {
     }
 
     public Flywheel setTolerance(double tolerance) {
-        ffController.setTolerance(tolerance);
+        this.tolerance = tolerance;
+        controller.setTolerance(tolerance);
         return this;
     }
 
+    /**
+     * @deprecated Only supported by {@link FFController}. Configure the controller directly instead.
+     */
+    @Deprecated
     public Flywheel setIntegralTolerance(double integralTolerance) {
-        ffController.setIntegralTolerance(integralTolerance);
+        this.integralTolerance = integralTolerance;
+        if (controller instanceof FFController) {
+            ((FFController) controller).setIntegralTolerance(integralTolerance);
+        }
+
         return this;
     }
 
@@ -105,6 +163,19 @@ public class Flywheel implements Mechanism {
         }
     }
 
+    /**
+     * Applies raw motor power, bypassing the active controller. Intended for tuner ramp/relay
+     * stages.
+     */
+    public void setOpenLoopPower(double power) {
+        applyPower(power);
+    }
+
+    /** Returns the last power written to the flywheel motors. */
+    public double getPower() {
+        return Double.isNaN(lastPower) ? 0.0 : lastPower;
+    }
+
     @Override
     public void update() {
         switch (mode) {
@@ -112,13 +183,15 @@ public class Flywheel implements Mechanism {
                 applyPower(idlingPower);
                 break;
             case PRIMED:
-                applyPower(ffController.update(encoder.getVelocity()));
+                applyPower(controller.update(encoder.getVelocity()));
                 break;
         }
     }
 
     @Override
     public void reset() {
+        controller.reset();
+
         for (int i = 0, n = motors.size(); i < n; i++) {
             motors.get(i).setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             motors.get(i).setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -130,7 +203,8 @@ public class Flywheel implements Mechanism {
 
     @Override
     public void stop() {
-        ffController.setTargetVelocity(0);
+        targetVelocity = 0;
+        controller.setTargetVelocity(0);
         applyPower(0);
     }
 }

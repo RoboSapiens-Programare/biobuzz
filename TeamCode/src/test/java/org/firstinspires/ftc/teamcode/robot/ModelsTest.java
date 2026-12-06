@@ -11,7 +11,6 @@ class ModelsTest {
     private final double originalVelocityC2 = Models.velocityC2;
     private final double originalHoodC0 = Models.hoodC0;
     private final double originalHoodC1 = Models.hoodC1;
-    private final double originalHoodC2 = Models.hoodC2;
     private final double originalTofC0 = Models.tofC0;
     private final double originalTofC1 = Models.tofC1;
     private final double originalTofC2 = Models.tofC2;
@@ -23,7 +22,6 @@ class ModelsTest {
         Models.velocityC2 = originalVelocityC2;
         Models.hoodC0 = originalHoodC0;
         Models.hoodC1 = originalHoodC1;
-        Models.hoodC2 = originalHoodC2;
         Models.tofC0 = originalTofC0;
         Models.tofC1 = originalTofC1;
         Models.tofC2 = originalTofC2;
@@ -31,16 +29,24 @@ class ModelsTest {
 
     @Test
     void velocityUsesHornerForm() {
-        assertEquals(1505.58369314, Models.velocity(0.0), 1e-9);
-        assertEquals(1504.47507524352, Models.velocity(1.0), 1e-9);
-        assertEquals(1498.3362505782, Models.velocity(10.0), 1e-9);
+        Models.velocityC0 = 1.0;
+        Models.velocityC1 = 2.0;
+        Models.velocityC2 = 3.0;
+
+        assertEquals(1.0, Models.velocity(0.0), 1e-12);
+        assertEquals(1.0 + 2.0 * 4.0 + 3.0 * 4.0 * 4.0, Models.velocity(4.0), 1e-12);
     }
 
     @Test
-    void hoodClampsToUnitInterval() {
+    void hoodUsesLinearFormAndClampsToUnitInterval() {
+        Models.hoodC0 = 0.25;
+        Models.hoodC1 = 0.5;
+
+        assertEquals(0.25, Models.hood(0.0), 1e-12);
+        assertEquals(0.75, Models.hood(1.0), 1e-12);
+
         Models.hoodC0 = 2.0;
         Models.hoodC1 = 0.0;
-        Models.hoodC2 = 0.0;
         assertEquals(1.0, Models.hood(0.0), 1e-12);
 
         Models.hoodC0 = -2.0;
@@ -52,6 +58,7 @@ class ModelsTest {
         Models.tofC0 = 1.0;
         Models.tofC1 = 2.0;
         Models.tofC2 = 3.0;
+
         assertEquals(1.0 + 2.0 * 4.0 + 3.0 * 4.0 * 4.0, Models.tof(4.0), 1e-12);
     }
 }
