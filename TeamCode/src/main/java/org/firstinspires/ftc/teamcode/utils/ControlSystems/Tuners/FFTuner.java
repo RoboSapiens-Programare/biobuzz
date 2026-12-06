@@ -263,6 +263,21 @@ public class FFTuner {
     }
 
     private void computeCoefficients() {
+        computeCoefficients(powers, velocities, firstMotionFound, firstMotionPower);
+    }
+
+    /**
+     * Package-private seam so the least-squares fit can be tested with fixed sample data. Leaves the
+     * tuner state untouched on success; the caller decides whether to move on to the PID stage or
+     * finish. Sets {@link TuningStates#FAILED} when the samples cannot produce a fit.
+     */
+    void computeCoefficients(
+            List<Double> powers, List<Double> velocities, boolean firstMotionFound, double firstMotionPower) {
+        if (velocities.size() < 2 || powers.size() != velocities.size()) {
+            state = TuningStates.FAILED;
+            return;
+        }
+
         // Least-squares fit: power ~= kS + kV * velocity.
         double meanV = 0;
         for (double v : velocities) {

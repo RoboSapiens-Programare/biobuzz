@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode.utils.ControlSystems;
 
 import com.qualcomm.robotcore.util.Range;
 
-public class FFController {
+public class FFController extends Controller {
     // 1. TUNING VARIABLES
     public double kP;
     public double kI;
@@ -47,6 +47,7 @@ public class FFController {
         this.pidfController = new PIDFController(kP, kI, kD, 0.0, minOutput, maxOutput);
     }
 
+    @Override
     public void setTargetVelocity(double velocity) {
         this.targetVelocity = velocity;
         if (pidfController != null) {
@@ -70,6 +71,7 @@ public class FFController {
         }
     }
 
+    @Override
     public double update(double currentVelocity) {
         this.error = targetVelocity - currentVelocity;
 
@@ -79,10 +81,8 @@ public class FFController {
         // PID only: feedback correction based on actual error
         double pidOutput = pidfController.update(filteredVelocity);
 
-        // Static-friction feedforward fights zero-crossing stiction without riding the noise
-        if (Math.abs(error) > tolerance) {
-            pidOutput += kS * Math.signum(error);
-        }
+        // Static-friction feedforward follows the direction the mechanism is commanded to move.
+        pidOutput += kS * Math.signum(targetVelocity);
 
         // Velocity / acceleration feedforward (identified by FFTuner)
         pidOutput += kV * targetVelocity + kA * targetAcceleration;
@@ -90,6 +90,7 @@ public class FFController {
         return Range.clip(pidOutput, minOutput, maxOutput);
     }
 
+    @Override
     public void reset() {
         error = 0;
         if (pidfController != null) {
@@ -97,6 +98,7 @@ public class FFController {
         }
     }
 
+    @Override
     public void setTolerance(double tolerance) {
         this.tolerance = tolerance;
         if (pidfController != null) {
@@ -110,6 +112,7 @@ public class FFController {
         }
     }
 
+    @Override
     public boolean velocityReached() {
         return Math.abs(error) <= tolerance;
     }

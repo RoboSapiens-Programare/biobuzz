@@ -5,8 +5,8 @@ import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
-import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
@@ -20,29 +20,22 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 
-@Autonomous(name = "Auto -- v2", group = "Autonomous")
-public class AutoV2 extends RobotOpMode {
+@Configurable
+@Autonomous(name = "TehnoZ", group = "0. Autonomous")
+public class AutoParkTehnoZ extends RobotOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(54.5, 8, -90);
-    private final Pose goGrabGarden = poseFactory.of(20.292, 10, 243);
-    private final Pose grabGardenOne = poseFactory.of(10.871, 8.769, 247.500);
-    private final Pose grabGardenTwo = poseFactory.of(9, 9, 269.687);
-    private final Pose goGrabFlowerOne = poseFactory.of(22.450, 44.661, 181.141);
-    private final Pose grabFlowerOne = poseFactory.of(12.592, 44.342, 180.883);
-    private final Pose shootLeftStart = poseFactory.of(12.592, 44.342, 180.883);
-    private final Pose shootLeft = poseFactory.of(43.486, 119.530, 91.347);
-    private final Pose shootLeftControl1 = poseFactory.of(21.7309, 22.1526, 0);
-    private final Pose shootLeftControl2 = poseFactory.of(18.3256, 99.6044, 0);
-    private final Pose grabFlowerTwo = poseFactory.of(43.066, 126.346, 89.705);
-    private final Pose parkStart = poseFactory.of(43.066, 126.346, 89.705);
-    private final Pose park = poseFactory.of(12, 111, 0);
-    private final Pose parkTurn = poseFactory.of(
-            parkStart.x() + 0.25 * (park.x() - parkStart.x()), parkStart.y() + 0.25 * (park.y() - parkStart.y()), 0);
+    private final Pose start = poseFactory.of(7.9796, 78.2164, 90);
+    private final Pose path1 = poseFactory.of(8, 95, 90);
+
+    public Path path1() {
+        return Paths.line(start, path1).constant(path1);
+    }
 
     private String autoStep = "idle";
     private final ElapsedTime stepTimer = new ElapsedTime();
+    public static int delayMs = 7000;
 
     private Command step(String name) {
         return instant(() -> {
@@ -61,39 +54,10 @@ public class AutoV2 extends RobotOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                step("preload shot"),
-                fireShot(),
-                step("drive to garden"),
-                follow(Robot.follower, goGrabGarden()),
-                step("pick garden"),
-                RobotCommands.pullBalls(robot.intake),
-                follow(Robot.follower, grabGarden()),
-                RobotCommands.intakeTimeout(robot.intake, 1000),
-                instant(() -> Tracker.setTrackingFrequency(80)),
-                RobotCommands.idleIntake(robot.intake),
-                step("shoot garden"),
-                fireShot(),
-                step("drive to first flower"),
-                follow(Robot.follower, goGrabFlowerOne()),
-                RobotCommands.lowerFlower(robot.intake),
-                RobotCommands.pullBalls(robot.intake),
-                step("grab first flower"),
-                follow(Robot.follower, grabFlowerOne()),
-                RobotCommands.intakeTimeout(robot.intake, 1000),
-                RobotCommands.idleIntake(robot.intake),
-                step("shoot first flower"),
-                follow(Robot.follower, shootLeft()),
-                fireShot(),
-                step("grab second flower"),
-                RobotCommands.pullBalls(robot.intake),
-                follow(Robot.follower, grabFlower()),
-                RobotCommands.intakeTimeout(robot.intake, 1000),
-                RobotCommands.idleIntake(robot.intake),
-                step("shoot second flower"),
-                fireShot(),
                 step("park"),
-                follow(Robot.follower, park()),
-                RobotCommands.raiseFlower(robot.intake),
+                //                waitMs(delayMs),
+                //                fireShot(),
+                RobotCommands.followPath(Robot.follower, path1()),
                 step("complete"));
     }
 
@@ -147,38 +111,5 @@ public class AutoV2 extends RobotOpMode {
             Pose pose = Robot.follower.pose();
             t.addData("Pose", String.format("%.2f, %.2f, %.1f", pose.x(), pose.y(), Math.toDegrees(pose.heading())));
         }
-    }
-
-    public Path goGrabGarden() {
-        return Paths.line(start, goGrabGarden).constant(goGrabGarden);
-    }
-
-    public Path grabGarden() {
-        return Paths.path(
-                Paths.line(goGrabGarden, grabGardenOne).constant(grabGardenOne),
-                Paths.line(grabGardenOne, grabGardenTwo).linear(grabGardenTwo, grabGardenOne));
-    }
-
-    public Path goGrabFlowerOne() {
-        return Paths.line(grabGardenTwo, goGrabFlowerOne).linear(grabGardenTwo, goGrabFlowerOne);
-    }
-
-    public Path grabFlowerOne() {
-        return Paths.line(goGrabFlowerOne, grabFlowerOne).constant(grabFlowerOne);
-    }
-
-    public Path shootLeft() {
-        return Paths.curve(shootLeftStart, shootLeftControl1, shootLeftControl2, shootLeft)
-                .linear(shootLeftStart, shootLeft);
-    }
-
-    public Path grabFlower() {
-        return Paths.line(shootLeft, grabFlowerTwo).constant(grabFlowerTwo);
-    }
-
-    public Path park() {
-        return Paths.path(
-                Paths.line(parkStart, parkTurn).constant(parkStart),
-                Paths.line(parkTurn, park).constant(park));
     }
 }

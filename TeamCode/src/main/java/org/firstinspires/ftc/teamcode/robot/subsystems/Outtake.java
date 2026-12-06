@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
+import org.firstinspires.ftc.teamcode.robot.ActionLogger;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 
 @Configurable
@@ -17,7 +18,7 @@ public class Outtake implements Subsystem {
 
     private final CachingServo gate;
     private final CachingServo pivot_left, pivot_right;
-    public static final double PIVOT_RANGE = Math.toRadians((double) (360 * 3) / 4);
+    public static final double PIVOT_RANGE = Math.toRadians(360.0 * (90.0 / 20.0) * (32.0 / 128.0));
     private static final double PIVOT_TOLERANCE = 0.002;
     public static double aimOffset = Math.toRadians(0);
 
@@ -33,42 +34,46 @@ public class Outtake implements Subsystem {
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
-    public static double GATE_OPEN = 0.76;
-    public static double GATE_CLOSED = 0.63;
+    public static double GATE_OPEN = 0.56;
+    public static double GATE_CLOSED = 0.45;
 
-    public static double kP = 0.0229;
-    public static double kI = 0.5015;
-    public static double kD = 0.0003;
-    public static double kS = 0.1720;
-    public static double kV = 0.0005;
+    public static double kP = 0.0132;
+    public static double kI = 0.3770;
+    public static double kD = 0.0001;
+    public static double kS = 0.0667;
+    public static double kV = 0.0003;
 
     public double pos = 0;
+    public static double hoodAngle = 0.05;
+    public double hoodPos = 0.05;
+
+    private final CachingServo hood;
 
     public Outtake(HardwareMap hwMap) {
-        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel"), true)
-                .setEncoder(hwMap.get(DcMotorEx.class, "flywheel"))
+        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"))
+                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"), true)
+                .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setPIDConstants(kP, kI, kD)
                 .setFFConstants(kS, kV, 0)
-                .setTolerance(10)
-                .setIntegralTolerance(15)
+                .setTolerance(20)
+                .setIntegralTolerance(30)
                 .setIdlingPower(0.2);
 
         gate = new CachingServo(hwMap.get(Servo.class, "gate"));
 
-        pivot_left = new CachingServo(hwMap.get(Servo.class, "pivot_left"));
+        hood = new CachingServo(hwMap.get(Servo.class, "hood"));
 
-        pivot_right = new CachingServo(hwMap.get(Servo.class, "pivot_right"));
+        pivot_left = new CachingServo(hwMap.get(Servo.class, "turret_left"));
+
+        pivot_right = new CachingServo(hwMap.get(Servo.class, "turret_right"));
 
         pivot_left.setCachingTolerance(PIVOT_TOLERANCE);
         pivot_right.setCachingTolerance(PIVOT_TOLERANCE);
-
-        pivot_right.getController().pwmDisable();
-        pivot_left.getController().pwmDisable();
     }
 
     @Override
     public void init() {
-        //        aimAt(0);
+        //        aimAt(0)
     }
 
     @Override
@@ -103,11 +108,22 @@ public class Outtake implements Subsystem {
 
         flywheel.update();
 
-        if (firing && flywheel.mode == Flywheel.FlywheelMode.PRIMED) {
+        if (firing) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
         }
+
+        if (tracker != null && Tracker.isEnabled() && !Robot.TUNING) {
+            setHood(tracker.getHood());
+        } else {
+            setHood(hoodAngle);
+        }
+    }
+
+    public void setHood(double position) {
+        hoodPos = Math.max(0, Math.min(1, position));
+        hood.setPosition(hoodPos);
     }
 
     private void setGate(double position) {
@@ -115,6 +131,9 @@ public class Outtake implements Subsystem {
             return;
         }
         lastGatePosition = position;
+        if (position == GATE_OPEN) {
+            ActionLogger.log("shoot");
+        }
         gate.setPosition(position);
     }
 
@@ -155,9 +174,9 @@ public class Outtake implements Subsystem {
     }
 
     private double angleToPosition(double rad) {
+        rad += aimOffset;
         rad = Math.max(Math.min(rad, PIVOT_RANGE / 2), -PIVOT_RANGE / 2); // clip
         rad += PIVOT_RANGE / 2;
-        rad += aimOffset;
         return Math.max(0, Math.min(1, rad / PIVOT_RANGE));
     }
 
@@ -175,6 +194,7 @@ public class Outtake implements Subsystem {
     public void stop() {
         firing = false;
         setGate(GATE_CLOSED);
+        setHood(hoodAngle);
         rollers.idle();
         flywheel.stop();
     }

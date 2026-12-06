@@ -19,9 +19,11 @@ import java.util.Locale;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
+import org.firstinspires.ftc.teamcode.robot.ActionLogger;
 import org.firstinspires.ftc.teamcode.robot.FileTelemetry.FileTelemetry;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Outtake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 
 @TeleOp
@@ -51,6 +53,7 @@ public class TeleOP extends RobotOpMode {
     private String tuningError = "";
 
     private boolean lastFire, lastPull, lastPush, lastFlower, lastReset, lastManual;
+    private boolean lastDriverMoving;
     private boolean rightHeld, leftHeld;
     private int lastBallCount = 0;
     private String driveCurrentFLFR = "",
@@ -60,7 +63,7 @@ public class TeleOP extends RobotOpMode {
             flywheelCurrent = "",
             intakeMax = "";
 
-    private double tuningVelocity = 1100;
+    private double tuningVelocity = 2100;
 
     private static boolean onRise(boolean now, boolean last) {
         return now && !last;
@@ -76,9 +79,9 @@ public class TeleOP extends RobotOpMode {
         front_right = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "front_right"));
         rear_left = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "rear_left"));
         rear_right = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "rear_right"));
-        roller1 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_motor"));
-        roller2 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_motor_2"));
-        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "flywheel"));
+        roller1 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_one"));
+        roller2 = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "roller_two"));
+        flywheel = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, "flywheel_one"));
 
         // Set initial state actions safely on init
         //        follower.setPose(new Pose(7.2, 8, Math.PI / 2));
@@ -120,6 +123,12 @@ public class TeleOP extends RobotOpMode {
                 break;
         }
 
+        boolean driverMoving = Math.abs(powers.forward()) + Math.abs(powers.strafe()) + Math.abs(powers.turn()) > 0.05;
+        if (driverMoving && !lastDriverMoving) {
+            ActionLogger.log("drive");
+        }
+        lastDriverMoving = driverMoving;
+
         follower.manual(powers);
 
         if (Robot.TUNING) {
@@ -140,6 +149,12 @@ public class TeleOP extends RobotOpMode {
             if (gamepad1.dpadLeftWasPressed()) {
                 tuningVelocity = Math.max(0, tuningVelocity - 5);
                 robot.outtake.setVelocity(tuningVelocity);
+            }
+            if (gamepad1.triangleWasPressed()) {
+                Outtake.hoodAngle = Math.min(1, Outtake.hoodAngle + 0.01);
+            }
+            if (gamepad1.circleWasPressed()) {
+                Outtake.hoodAngle = Math.max(0, Outtake.hoodAngle - 0.01);
             }
             if (gamepad1.squareWasPressed()) {
                 saveTuningSnapshot();
@@ -218,6 +233,7 @@ public class TeleOP extends RobotOpMode {
                 String.format("%.0f / %.0f", robot.outtake.getCurrentSpeed(), robot.outtake.getTarget()));
         t.addData("Ready", robot.outtake.shootReady());
         t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
+        t.addData("Hood pos", String.format("%.3f", robot.outtake.hoodPos));
 
         if (diagnosticsDue()) {
             driveCurrentFLFR = String.format(
@@ -248,6 +264,7 @@ public class TeleOP extends RobotOpMode {
         if (Robot.TUNING) {
             t.addLine("== Tuning ==");
             t.addData("Target velocity", String.format("%.0f", robot.outtake.getTarget()));
+            t.addData("Hood angle", String.format("%.2f", Outtake.hoodAngle));
             t.addData("Distance to goal", String.format("%.2f", robotPose.distance(Tracker.getTrackPose())));
             t.addData("Snapshots", tuningLog == null ? 0 : tuningLog.getSnapshotCount());
             t.addData(
@@ -266,6 +283,7 @@ public class TeleOP extends RobotOpMode {
         tuningLog = new FileTelemetry(FileTelemetry.Type.JSON_ARRAY, tuningFileForToday());
         tuningLog.addField("dist");
         tuningLog.addField("vel");
+        tuningLog.addField("hood");
     }
 
     private void saveTuningSnapshot() {
@@ -273,9 +291,10 @@ public class TeleOP extends RobotOpMode {
 
         double distance = Robot.follower.pose().distance(Tracker.getTrackPose());
         double velocity = robot.outtake.getTarget();
+        double hood = robot.outtake.hoodPos;
 
         try {
-            tuningLog.takeSnapshot(distance, velocity);
+            tuningLog.takeSnapshot(distance, velocity, hood);
             tuningError = "";
         } catch (RuntimeException e) {
             tuningError = e.toString();
