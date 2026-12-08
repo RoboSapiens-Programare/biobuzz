@@ -2,11 +2,13 @@ package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Servo;
 
 @Autonomous
 @Configurable
+@Disabled
 public class ServoPosition extends OpMode {
     private Servo flowerLeft, flowerRight;
     public static double pos = 0.5;

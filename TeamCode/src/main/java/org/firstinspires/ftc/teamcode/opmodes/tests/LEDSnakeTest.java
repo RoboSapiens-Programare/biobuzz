@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -11,6 +12,7 @@ import org.firstinspires.ftc.teamcode.Prism.PrismAnimations;
 
 @TeleOp(name = "LED Snake Test", group = "Tests")
 @Configurable
+@Disabled
 public class LEDSnakeTest extends LinearOpMode {
     public static int SNAKE_LENGTH = 2;
     private static final int SPACING_BETWEEN = 5;

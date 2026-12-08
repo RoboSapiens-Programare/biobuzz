@@ -1,11 +1,13 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 
 @TeleOp
+@Disabled
 public class CornerReset extends RobotOpMode {
     @Override
     public void onUpdate() {

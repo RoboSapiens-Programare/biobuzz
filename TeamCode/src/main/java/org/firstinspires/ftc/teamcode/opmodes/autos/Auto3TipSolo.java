@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.commands.AutoCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 
-@Autonomous(name = "Auto 2 Tip Solo", group = "Autonomous")
+@Autonomous(name = "Auto 3 Tip Solo", group = "Autonomous")
 public class Auto3TipSolo extends RobotOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();

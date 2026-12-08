@@ -2,12 +2,14 @@ package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous
 @Configurable
+@Disabled
 public class SweepTest extends OpMode {
     private static final double RANGE_DEGREES = 300.0;
     private static final double STEP_DEGREES = 60.0;

@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.opmodes.tuners;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -31,6 +32,7 @@ import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
  * cycle. Copy the final gains into the robot's flywheel configuration.
  */
 @TeleOp(name = "P+FF Tuner", group = "Tuners")
+@Disabled
 public class PFFTunerOpMode extends OpMode {
     /** One entry per flywheel motor. The first entry is the velocity encoder. */
     protected TelemetryManager.TelemetryWrapper telemetry;
