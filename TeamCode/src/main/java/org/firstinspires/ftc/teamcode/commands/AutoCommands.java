@@ -18,9 +18,20 @@ public final class AutoCommands {
 
     public static Command fireShot(Robot robot) {
         return instant(() -> Tracker.setTrackingFrequency(80))
+                .then(guardShot(robot))
                 .then(waitUntil(robot.outtake::shootReady))
+                .then(guardShot(robot))
                 .then(RobotCommands.fireShooter(robot.outtake, robot.intake, robot.ledDriver)
                         .raceWith(waitMs(500).then(RobotCommands.shooterTimeout(robot.intake, 500))));
+    }
+
+    private static Command guardShot(Robot robot) {
+        return instant(() -> {
+            if (robot.outtake.isShotSuppressed()) {
+                Pose pose = Robot.follower.pose();
+                robot.failAuto(String.format("Shot suppressed in no-fire zone at (%.1f, %.1f)", pose.x(), pose.y()));
+            }
+        });
     }
 
     public static Command followWithIntake(Path p, Robot robot, boolean wiggle) {

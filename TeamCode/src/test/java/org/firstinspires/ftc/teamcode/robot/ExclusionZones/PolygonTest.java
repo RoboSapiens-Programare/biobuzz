@@ -38,6 +38,16 @@ class PolygonTest {
     }
 
     @Test
+    void boundaryCountsAsInside() {
+        Polygon polygon = rectangle();
+
+        assertTrue(polygon.isInside(new Pose(34, 72)));
+        assertTrue(polygon.isInside(new Pose(72, 106)));
+        assertTrue(polygon.isInside(new Pose(34, 38)));
+        assertFalse(polygon.isInside(new Pose(33.999, 72)));
+    }
+
+    @Test
     void bufferExpandsThePolygon() {
         Polygon polygon = rectangle();
 

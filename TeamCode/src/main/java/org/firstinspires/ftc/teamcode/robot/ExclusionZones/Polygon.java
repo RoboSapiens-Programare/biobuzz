@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Polygon {
+    private static final double BOUNDARY_EPS = 1e-6;
+
     private final List<Pose> points = new ArrayList<>();
 
     public Polygon addPoint(Pose p) {
@@ -40,7 +42,7 @@ public class Polygon {
             }
         }
 
-        return inside;
+        return inside || distanceToBoundary(p) <= BOUNDARY_EPS;
     }
 
     /** Contained inside the polygon, or within {@code buffer} inches of its boundary. */
