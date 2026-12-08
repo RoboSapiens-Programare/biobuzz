@@ -66,7 +66,11 @@ public final class RobotCommands {
                     }
 
                     if (firing[0]) {
-                        intake.pullBalls(true);
+                        if (outtake.isShotSuppressed()) {
+                            intake.idle();
+                        } else {
+                            intake.pullBalls(true);
+                        }
                     }
                 })
                 .setDone(() -> !held.getAsBoolean())
@@ -89,7 +93,7 @@ public final class RobotCommands {
     }
 
     private static void feedIfReady(Outtake outtake, Intake intake, boolean[] feeding) {
-        if (outtake.shootReady()) {
+        if (outtake.shootReady() && !outtake.isShotSuppressed()) {
             feeding[0] = true;
             intake.pullBalls(true);
         } else {

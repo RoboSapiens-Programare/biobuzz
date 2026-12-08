@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.robot.subsystems;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -8,6 +9,8 @@ import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 import org.firstinspires.ftc.teamcode.robot.ActionLogger;
+import org.firstinspires.ftc.teamcode.robot.ExclusionZones.ExclusionZones;
+import org.firstinspires.ftc.teamcode.robot.ExclusionZones.Polygon;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
 
@@ -44,6 +47,16 @@ public class Outtake implements Subsystem {
     public double pos = 0;
     public static double hoodAngle = 0.05;
     public double hoodPos = 0.05;
+
+    public static double ZONE_HYSTERESIS_IN = 2.0;
+    private boolean shotSuppressed;
+
+    private final ExclusionZones exclusionZones = new ExclusionZones()
+            .addZone(new Polygon()
+                    .addPoint(new Pose(34, 106))
+                    .addPoint(new Pose(110, 106))
+                    .addPoint(new Pose(110, 38))
+                    .addPoint(new Pose(34, 38)));
 
     private final CachingServo hood;
 
@@ -102,7 +115,7 @@ public class Outtake implements Subsystem {
 
         flywheel.update();
 
-        if (firing) {
+        if (firing && !isShotSuppressed()) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
@@ -129,6 +142,18 @@ public class Outtake implements Subsystem {
             ActionLogger.log("shoot");
         }
         gate.setPosition(position);
+    }
+
+    /** True when the robot is inside a no-fire zone (with exit hysteresis). */
+    public boolean isShotSuppressed() {
+        Pose pose = Robot.follower != null ? Robot.follower.pose() : null;
+        if (pose == null || !Double.isFinite(pose.x()) || !Double.isFinite(pose.y())) {
+            shotSuppressed = true; // fail closed on a bad pose
+            return true;
+        }
+
+        shotSuppressed = exclusionZones.isInside(pose, shotSuppressed ? ZONE_HYSTERESIS_IN : 0.0);
+        return shotSuppressed;
     }
 
     public void setTracker(Tracker tracker) {
@@ -187,6 +212,7 @@ public class Outtake implements Subsystem {
     @Override
     public void stop() {
         firing = false;
+        shotSuppressed = false;
         setGate(GATE_CLOSED);
         setHood(hoodAngle);
         rollers.idle();
