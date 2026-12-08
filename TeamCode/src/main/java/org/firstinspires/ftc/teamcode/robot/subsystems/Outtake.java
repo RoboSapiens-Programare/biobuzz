@@ -9,11 +9,13 @@ import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 import org.firstinspires.ftc.teamcode.robot.ActionLogger;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
 
 @Configurable
 public class Outtake implements Subsystem {
 
     private final Flywheel flywheel = new Flywheel();
+    private final PFFController flywheelController;
     private final Roller rollers = new Roller();
 
     private final CachingServo gate;
@@ -29,8 +31,6 @@ public class Outtake implements Subsystem {
     private int lastAimVersion = Integer.MIN_VALUE;
 
     private double lastKP = Double.NaN;
-    private double lastKI = Double.NaN;
-    private double lastKD = Double.NaN;
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
@@ -38,8 +38,6 @@ public class Outtake implements Subsystem {
     public static double GATE_CLOSED = 0.45;
 
     public static double kP = 0.0132;
-    public static double kI = 0.3770;
-    public static double kD = 0.0001;
     public static double kS = 0.0667;
     public static double kV = 0.0003;
 
@@ -53,11 +51,11 @@ public class Outtake implements Subsystem {
         flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"), true)
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
-                .setPIDConstants(kP, kI, kD)
-                .setFFConstants(kS, kV, 0)
                 .setTolerance(20)
-                .setIntegralTolerance(30)
                 .setIdlingPower(0.2);
+
+        flywheelController = new PFFController(kP, kS, kV, 0.0, -1.0, 1.0);
+        flywheel.setController(flywheelController);
 
         gate = new CachingServo(hwMap.get(Servo.class, "gate"));
 
@@ -78,17 +76,13 @@ public class Outtake implements Subsystem {
 
     @Override
     public void update() {
-        if (kP != lastKP || kI != lastKI || kD != lastKD) {
+        if (kP != lastKP || kS != lastKS || kV != lastKV) {
             lastKP = kP;
-            lastKI = kI;
-            lastKD = kD;
-            flywheel.setPIDConstants(kP, kI, kD);
-        }
-
-        if (kS != lastKS || kV != lastKV) {
             lastKS = kS;
             lastKV = kV;
-            flywheel.setFFConstants(kS, kV, 0);
+            flywheelController.kP = kP;
+            flywheelController.kS = kS;
+            flywheelController.kV = kV;
         }
 
         if (tracker != null && Tracker.isEnabled()) {

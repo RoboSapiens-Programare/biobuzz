@@ -1,5 +1,9 @@
 package org.firstinspires.ftc.teamcode.commands;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
@@ -7,9 +11,40 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 
 public final class AutoCommands {
     private AutoCommands() {}
+
+    public static Command fireShot(Robot robot) {
+        return instant(() -> Tracker.setTrackingFrequency(80))
+                .then(waitUntil(robot.outtake::shootReady))
+                .then(RobotCommands.fireShooter(robot.outtake, robot.intake, robot.ledDriver)
+                        .raceWith(waitMs(500).then(RobotCommands.shooterTimeout(robot.intake, 500))));
+    }
+
+    public static Command followWithIntake(Path p, Robot robot, boolean wiggle) {
+        Command c = sequential(RobotCommands.pullBalls(robot.intake), follow(Robot.follower, p));
+
+        if (wiggle) {
+            c = c.then(wiggle(1.0, 4)
+                    .raceWith(RobotCommands.intakeTimeout(robot.intake, 1000)
+                            .then(RobotCommands.idleIntake(robot.intake))));
+        } else {
+            c = c.then(RobotCommands.intakeTimeout(robot.intake, 1000).then(RobotCommands.idleIntake(robot.intake)));
+        }
+
+        return c;
+    }
+
+    public static Command followWithIntake(Path p, Robot robot) {
+
+        return followWithIntake(p, robot, true);
+    }
+
+    public static Command followThenShoot(Path p, Robot robot) {
+        return sequential(follow(Robot.follower, p), fireShot(robot));
+    }
 
     public static Command wiggle(double distance, int rep) {
         Pose p = Robot.follower.pose();
@@ -28,11 +63,10 @@ public final class AutoCommands {
 
         int count = Math.max(0, rep);
         for (int i = 0; i < count; i++) {
-            finalCommand.then(follow(Robot.follower, back));
-            finalCommand.then(follow(Robot.follower, fwd));
+            finalCommand = finalCommand.then(follow(Robot.follower, back)).then(follow(Robot.follower, fwd));
         }
 
-        finalCommand.then(follow(Robot.follower, rejoin));
+        finalCommand = finalCommand.then(follow(Robot.follower, rejoin));
 
         return finalCommand;
     }

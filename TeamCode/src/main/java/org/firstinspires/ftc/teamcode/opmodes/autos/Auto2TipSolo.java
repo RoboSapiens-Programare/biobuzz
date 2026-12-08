@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.opmodes.autos;
 
 import static com.pedropathing.api.Paths.*;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -39,24 +39,31 @@ public class Auto2TipSolo extends RobotOpMode {
     private final Pose goGrabFlowerTwoSegment2End = poseFactory.of(14.6765, 46.325, 180);
     private final Pose goGrabFlowerTwoSegment3Heading = poseFactory.of(14.6765, 46.325, 180);
     private final Pose grabFlowerTwo = poseFactory.of(11.2178, 46.3191, 180);
-    private final Pose shootLeft_2 = poseFactory.of(46.7486, 118.4399, 0);
-    private final Pose shootLeft_2Segment1Heading = poseFactory.of(46.7486, 118.4399, 180);
-    private final Pose shootLeft_2Segment2Start = poseFactory.of(46.7486, 118.4399, 180);
-    private final Pose shootLeft_2Segment2End = poseFactory.of(46.7486, 118.4399, 0);
-    private final Pose park = poseFactory.of(9.0457, 118.7781, 0);
+    private final Pose shootRight = poseFactory.of(38.52, 13.05, 180);
+    private final Pose park = poseFactory.of(9.6166, 117.2769, 180);
+    private final Pose parkControl1 = poseFactory.of(25.3004, 28.0549, 0);
+    private final Pose parkControl2 = poseFactory.of(50.605, 115.2349, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                /* == SHOOT PRELOAD == */
+                AutoCommands.fireShot(robot),
+                /* == GRAB GARDEN == */
                 follow(Robot.follower, goGrabGarden()),
-                follow(Robot.follower, grabGarden()),
-                follow(Robot.follower, shootLeft()),
-                follow(Robot.follower, grabFlowerOne()),
-                AutoCommands.wiggle(1, 4),
+                AutoCommands.followWithIntake(grabGarden(), robot),
+                /* == SHOOT LEFT HAND SIDE == */
+                AutoCommands.followThenShoot(shootLeft(), robot),
+                /* == GRAB FLOWER == */
+                AutoCommands.followWithIntake(grabFlowerOne(), robot),
+                /* == SECOND SHOT LEFT HAND SIDE == */
+                AutoCommands.fireShot(robot),
+                /* == GRAB SECOND FLOWER == */
                 follow(Robot.follower, goGrabFlowerTwo()),
-                follow(Robot.follower, grabFlowerTwo()),
-                AutoCommands.wiggle(1, 4),
-                follow(Robot.follower, shootLeft_2()),
+                AutoCommands.followWithIntake(grabFlowerTwo(), robot),
+                /* == SHOOT RIGHT HAND SIDE == */
+                AutoCommands.followThenShoot(shootRight(), robot),
+                /* == GO TO PARK */
                 follow(Robot.follower, park()));
     }
 
@@ -103,14 +110,11 @@ public class Auto2TipSolo extends RobotOpMode {
         return Paths.line(goGrabFlowerTwo, grabFlowerTwo).constant(grabFlowerTwo);
     }
 
-    public Path shootLeft_2() {
-        return Paths.line(grabFlowerTwo, shootLeft_2)
-                .heading(Interpolator.piecewise()
-                        .until(0.2532, Interpolator.constant(shootLeft_2Segment1Heading))
-                        .until(1, Interpolator.linear(shootLeft_2Segment2Start, shootLeft_2Segment2End)));
+    public Path shootRight() {
+        return Paths.line(grabFlowerTwo, shootRight).linear(grabFlowerTwo, shootRight);
     }
 
     public Path park() {
-        return Paths.line(shootLeft_2, park).constant(park);
+        return Paths.curve(shootRight, parkControl1, parkControl2, park).constant(park);
     }
 }

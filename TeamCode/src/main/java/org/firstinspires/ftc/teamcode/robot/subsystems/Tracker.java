@@ -32,6 +32,8 @@ public class Tracker implements Subsystem {
 
     private static boolean sotmEnabled = false;
 
+    public static double lagFF = 0;
+
     public static void setTrackingFrequency(double hz) {
         periodSec = hz > 0 ? 1.0 / hz : 0;
     }
@@ -158,9 +160,9 @@ public class Tracker implements Subsystem {
         }
 
         double tof = Models.tof(dist);
-        if (sotmEnabled) {
-            Velocity v = Robot.follower.velocity();
+        Velocity v = Robot.follower.velocity();
 
+        if (sotmEnabled) {
             dx -= v.vx * tof;
             dy -= v.vy * tof;
             dist = Math.hypot(dx, dy);
@@ -168,6 +170,8 @@ public class Tracker implements Subsystem {
 
         double bearing = wrapAngle(Math.atan2(dy, dx) - robotPose.heading());
         double angle = SHOOTER_CENTER_OFFSET - bearing;
+
+        angle -= Robot.follower.velocity().omega * lagFF;
 
         if (angle > Math.PI) {
             angle -= 2 * Math.PI;
