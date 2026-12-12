@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 
 @TeleOp
-@Disabled
 public class CornerReset extends RobotOpMode {
     @Override
     public void onUpdate() {

@@ -38,7 +38,7 @@ public class OuttakeUpdateOpMode extends RobotOpMode {
         t.addData("At speed", atSpeed);
         t.addData("Gate open", robot.outtake.shootReady());
         t.addData("Track angle", String.format("%.1f deg", Math.toDegrees(robot.tracker.getTrackAngle())));
-        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
+        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pivotPos));
         t.addData("Distance", String.format("%.1f", robot.follower.pose().distance(Tracker.getTrackPose())));
     }
 }

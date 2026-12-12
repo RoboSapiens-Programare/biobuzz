@@ -1,35 +1,25 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
-import com.pedropathing.math.Pose;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-
 import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
+import org.firstinspires.ftc.robotcore.internal.ui.UILocation;
 import org.firstinspires.ftc.teamcode.robot.Robot;
-import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
-import android.content.Context;
-import android.widget.Toast;
-@TeleOp
-@Disabled
-public class ToggleTuning extends RobotOpMode {
+
+/**
+ * Flips {@link Robot#TUNING} and shows a toast on both the Robot Controller and the Driver Station,
+ * then stops. Deliberately does not build a Robot: tuning is a static flag, so this works even with
+ * hardware disconnected.
+ */
+@TeleOp(name = "Enable/Disable Tuning")
+public class ToggleTuning extends OpMode {
     @Override
-    public void onUpdate() {
+    public void init() {
+        Robot.TUNING = !Robot.TUNING;
+        AppUtil.getInstance().showToast(UILocation.BOTH, "Tuning " + (Robot.TUNING ? "ENABLED" : "DISABLED"));
         requestOpModeStop();
     }
 
     @Override
-    public void onInit() {
-        Robot.TUNING = !Robot.TUNING;
-        showToast(String.format("Tuning is %s", Robot.TUNING ? "on" : "off"));
-    }
-
-    private void showToast(final String message) {
-        final Context context = hardwareMap.appContext;
-        AppUtil.getInstance().runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
+    public void loop() {}
 }

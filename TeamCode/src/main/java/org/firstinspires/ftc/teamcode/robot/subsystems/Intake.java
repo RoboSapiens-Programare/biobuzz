@@ -48,7 +48,7 @@ public class Intake implements Subsystem {
     private FlowerPosition flowerPosition;
 
     /* CONFIGURABLES */
-    public static double PULL_POWER = 0.86;
+    public static double PULL_POWER = 0.54;
     public static boolean USE_INTAKE_SENSORS = false;
 
     public Intake(HardwareMap hwMap) {

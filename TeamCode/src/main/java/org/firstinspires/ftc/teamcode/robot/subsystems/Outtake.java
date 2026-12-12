@@ -34,15 +34,16 @@ public class Outtake implements Subsystem {
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
-    public static double GATE_OPEN = 0.56;
-    public static double GATE_CLOSED = 0.45;
+    public static double GATE_OPEN = 0.1;
 
-    public static double kP = 0.0132;
-    public static double kS = 0.0667;
-    public static double kV = 0.0003;
+    public static double GATE_CLOSED = 0.36;
 
-    public double pos = 0;
-    public static double hoodAngle = 0.05;
+    public static double kP = 0.00891;
+    public static double kS = 0.12398;
+    public static double kV = 0.0003125;
+
+    public double pivotPos = 0;
+    public static double hoodAngle = 0.45;
     public double hoodPos = 0.05;
 
     private final ExclusionGate exclusionGate;
@@ -52,8 +53,8 @@ public class Outtake implements Subsystem {
     public Outtake(HardwareMap hwMap, ExclusionGate exclusionGate) {
         this.exclusionGate = exclusionGate;
 
-        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"))
-                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"), true)
+        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"), true)
+                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"))
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setTolerance(20)
                 .setIdlingPower(0.2);
@@ -75,7 +76,7 @@ public class Outtake implements Subsystem {
 
     @Override
     public void init() {
-        //        aimAt(0)
+        aimAt(0);
     }
 
     @Override
@@ -95,12 +96,11 @@ public class Outtake implements Subsystem {
                 if (firing || trackerVelocity > 0) {
                     flywheel.setTargetVelocity(trackerVelocity);
                 }
-            }
-
-            int angleVersion = Tracker.getAngleVersion();
-            if (angleVersion != lastAimVersion) {
-                lastAimVersion = angleVersion;
-                aimAt(tracker.getTrackAngle());
+                int angleVersion = Tracker.getAngleVersion();
+                if (angleVersion != lastAimVersion) {
+                    lastAimVersion = angleVersion;
+                    aimAt(tracker.getTrackAngle());
+                }
             }
         }
 
@@ -185,9 +185,9 @@ public class Outtake implements Subsystem {
 
     public void aimAt(double angleRad) {
 
-        pos = angleToPosition(angleRad);
-        pivot_left.setPosition(pos);
-        pivot_right.setPosition(pos);
+        pivotPos = angleToPosition(angleRad);
+        pivot_left.setPosition(pivotPos);
+        pivot_right.setPosition(pivotPos);
     }
 
     @Override

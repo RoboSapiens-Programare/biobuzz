@@ -63,7 +63,7 @@ public class TeleOP extends RobotOpMode {
             flywheelCurrent = "",
             intakeMax = "";
 
-    private double tuningVelocity = 2100;
+    private double tuningVelocity = 1300;
 
     private static boolean onRise(boolean now, boolean last) {
         return now && !last;
@@ -232,7 +232,7 @@ public class TeleOP extends RobotOpMode {
                 "Speed (cur/target)",
                 String.format("%.0f / %.0f", robot.outtake.getCurrentSpeed(), robot.outtake.getTarget()));
         t.addData("Ready", robot.outtake.shootReady());
-        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
+        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pivotPos));
         t.addData("Hood pos", String.format("%.3f", robot.outtake.hoodPos));
 
         if (diagnosticsDue()) {

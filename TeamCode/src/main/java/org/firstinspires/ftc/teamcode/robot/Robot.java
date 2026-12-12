@@ -55,7 +55,7 @@ public class Robot {
         intake = new Intake(hwMap);
 
         tracker = new Tracker();
-        outtake.setTracker(tracker);
+//        outtake.setTracker(tracker);
 
         if (USE_LIMELIGHT) llLocator = new LLLocator(hwMap);
 

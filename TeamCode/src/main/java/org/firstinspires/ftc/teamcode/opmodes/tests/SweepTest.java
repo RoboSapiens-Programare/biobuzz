@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Autonomous
 @Configurable
-@Disabled
 public class SweepTest extends OpMode {
     private static final double RANGE_DEGREES = 300.0;
     private static final double STEP_DEGREES = 60.0;
@@ -18,17 +17,24 @@ public class SweepTest extends OpMode {
 
     private Servo left, right;
 
-    public static double position = 0.5;
+    public static double position = 0;
+    public static double offset = 0;
     private final ElapsedTime timer = new ElapsedTime();
 
     @Override
     public void init() {
-        left = hardwareMap.get(Servo.class, "left");
-        right = hardwareMap.get(Servo.class, "right");
+        left = hardwareMap.get(Servo.class, "turret_left");
+        right = hardwareMap.get(Servo.class, "turret_right");
 
         left.setPosition(0.5);
         right.setPosition(0.5);
         timer.reset();
+    }
+
+    @Override
+    public void init_loop() {
+        left.setPosition(0.5+offset);
+        right.setPosition(0.5+offset);
     }
 
     @Override

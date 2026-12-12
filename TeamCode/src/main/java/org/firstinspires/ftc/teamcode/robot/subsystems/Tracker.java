@@ -21,7 +21,7 @@ public class Tracker implements Subsystem {
     private static boolean hasComputed = false;
     private static boolean enabled = false;
     private static boolean rightHive = true;
-    private static final double SHOOTER_CENTER_OFFSET = Math.PI; // turret zero points at robot rear
+    private static final double SHOOTER_CENTER_OFFSET = 0; // turret zero points at robot rear
     private static final double MIN_TRACK_DISTANCE = 5;
 
     // Hysteresis on the hive switch so the aim does not flap near the midline.
