@@ -93,6 +93,7 @@ public class TeleOP extends RobotOpMode {
 
         robot.outtake.stopIdling();
         robot.ledDriver.playSweep();
+        robot.intake.raiseFlower();
     }
 
     @Override
@@ -188,7 +189,7 @@ public class TeleOP extends RobotOpMode {
             RobotCommands.toggleFlower(robot.intake).schedule();
 
         } else if (onRise(reset, lastReset)) {
-            follower.setPose(new Pose(40.4, 61.8, 0));
+            follower.setPose(new Pose(38.5, 58.9, 0));
             manualMode = ManualMode.FIELD_CENTRIC;
 
         } else if (onRise(manual, lastManual)) {

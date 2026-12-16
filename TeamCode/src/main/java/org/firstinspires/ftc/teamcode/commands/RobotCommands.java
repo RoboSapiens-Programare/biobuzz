@@ -66,7 +66,7 @@ public final class RobotCommands {
                     }
 
                     if (firing[0]) {
-                        if (outtake.isShotSuppressed()) {
+                        if (outtake.isShotSuppressed() || !outtake.shootReady()) {
                             intake.idle();
                         } else {
                             intake.pullBalls(true);

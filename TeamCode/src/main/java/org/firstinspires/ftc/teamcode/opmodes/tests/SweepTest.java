@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -33,8 +32,8 @@ public class SweepTest extends OpMode {
 
     @Override
     public void init_loop() {
-        left.setPosition(0.5+offset);
-        right.setPosition(0.5+offset);
+        left.setPosition(0.5 + offset);
+        right.setPosition(0.5 + offset);
     }
 
     @Override

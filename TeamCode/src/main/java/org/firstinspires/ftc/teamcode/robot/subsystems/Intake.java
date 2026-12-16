@@ -4,6 +4,8 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 import org.firstinspires.ftc.teamcode.mechanisms.DebouncedSensor;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 
@@ -35,20 +37,15 @@ public class Intake implements Subsystem {
     private boolean force = false;
     private int ballCount = 0;
 
-    private boolean occupiedOne;
-    private boolean occupiedFour;
-    private boolean occupiedThree;
     private boolean staged;
 
-    private long pendingSinceOneMs;
-    private long pendingSinceTwoMs;
-    private long pendingSinceThreeMs;
-
-    //    private final Servo flowerLeft, flowerRight;
+    private final CachingServo flowerLeft, flowerRight;
     private FlowerPosition flowerPosition;
 
     /* CONFIGURABLES */
     public static double PULL_POWER = 0.54;
+    public static double LOWERED_FLOWER_POSITION = 0.625;
+    public static double RAISED_FLOWER_POSITION = 0.37;
     public static boolean USE_INTAKE_SENSORS = false;
 
     public Intake(HardwareMap hwMap) {
@@ -75,9 +72,10 @@ public class Intake implements Subsystem {
             sensorFour = null;
         }
 
-        //        flowerLeft = hwMap.get(Servo.class, "left_flower_servo");
-        //        flowerRight = hwMap.get(Servo.class, "right_flower_servo");
-        //        flowerRight.setDirection(Servo.Direction.REVERSE);
+        flowerLeft = new CachingServo(hwMap.get(Servo.class, "left_flower_servo"));
+        flowerRight = new CachingServo(hwMap.get(Servo.class, "right_flower_servo"));
+        flowerRight.setDirection(Servo.Direction.REVERSE);
+        flowerLeft.setDirection(Servo.Direction.REVERSE);
     }
 
     public void pullBalls() {
@@ -100,14 +98,14 @@ public class Intake implements Subsystem {
     }
 
     public void lowerFlower() {
-        //        flowerLeft.setPosition(0.4);
-        //        flowerRight.setPosition(0.4);
+        flowerLeft.setPosition(LOWERED_FLOWER_POSITION);
+        flowerRight.setPosition(LOWERED_FLOWER_POSITION);
         flowerPosition = FlowerPosition.LOWERED;
     }
 
     public void raiseFlower() {
-        //        flowerRight.setPosition(0.78);
-        //        flowerLeft.setPosition(0.78);
+        flowerRight.setPosition(RAISED_FLOWER_POSITION);
+        flowerLeft.setPosition(RAISED_FLOWER_POSITION);
         flowerPosition = FlowerPosition.RAISED;
     }
 
@@ -126,8 +124,6 @@ public class Intake implements Subsystem {
     @Override
     public void init() {
         mode = Mode.IDLE;
-
-        raiseFlower();
     }
 
     @Override

@@ -75,9 +75,7 @@ public class Outtake implements Subsystem {
     }
 
     @Override
-    public void init() {
-        aimAt(0);
-    }
+    public void init() {}
 
     @Override
     public void update() {
@@ -96,17 +94,18 @@ public class Outtake implements Subsystem {
                 if (firing || trackerVelocity > 0) {
                     flywheel.setTargetVelocity(trackerVelocity);
                 }
-                int angleVersion = Tracker.getAngleVersion();
-                if (angleVersion != lastAimVersion) {
-                    lastAimVersion = angleVersion;
-                    aimAt(tracker.getTrackAngle());
-                }
+            }
+
+            int angleVersion = Tracker.getAngleVersion();
+            if (angleVersion != lastAimVersion) {
+                lastAimVersion = angleVersion;
+                aimAt(tracker.getTrackAngle());
             }
         }
 
         flywheel.update();
 
-        if (firing && !isShotSuppressed()) {
+        if (firing && !isShotSuppressed() && shootReady()) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
@@ -183,9 +182,41 @@ public class Outtake implements Subsystem {
         return Math.max(0, Math.min(1, rad / PIVOT_RANGE));
     }
 
-    public void aimAt(double angleRad) {
+    /**
+     * Picks the representation of {@code angleRad} (mod 2&pi;) that is reachable within the pivot's
+     * travel range and closest to {@code lastAngleRad}. The pivot can rotate more than one full
+     * turn, so directions near the rear have two reachable representations; choosing the nearest
+     * one keeps the turret from swinging the long way around.
+     */
+    static double selectAimAngle(double angleRad, double lastAngleRad, double aimOffset) {
+        double min = -PIVOT_RANGE / 2 - aimOffset;
+        double max = PIVOT_RANGE / 2 - aimOffset;
 
-        pivotPos = angleToPosition(angleRad);
+        double best = angleRad;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (int k = -2; k <= 2; k++) {
+            double candidate = angleRad + k * 2 * Math.PI;
+            if (candidate < min || candidate > max) {
+                continue;
+            }
+            double distance = Math.abs(candidate - lastAngleRad);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+
+        if (bestDistance == Double.POSITIVE_INFINITY) {
+            best = Math.max(min, Math.min(max, angleRad));
+        }
+        return best;
+    }
+
+    public void aimAt(double angleRad) {
+        double lastAngle = pivotPos * PIVOT_RANGE - PIVOT_RANGE / 2 - aimOffset;
+        double angle = selectAimAngle(angleRad, lastAngle, aimOffset);
+
+        pivotPos = angleToPosition(angle);
         pivot_left.setPosition(pivotPos);
         pivot_right.setPosition(pivotPos);
     }
