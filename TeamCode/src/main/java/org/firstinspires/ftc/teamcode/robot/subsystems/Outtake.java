@@ -105,7 +105,7 @@ public class Outtake implements Subsystem {
 
         flywheel.update();
 
-        if (firing && !isShotSuppressed() && shootReady()) {
+        if (firing && !isShotSuppressed()) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
