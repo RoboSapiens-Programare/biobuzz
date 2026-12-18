@@ -175,6 +175,9 @@ public final class RobotCommands {
      * Does not run the intake; pair it with {@link #pullBalls(Intake)} and {@link #idleIntake(Intake)}.
      */
     public static Command intakeTimeout(Intake intake, int ms) {
+        if (ms == 0) {
+            return Commands.waitUntil(() -> intake.getBallCount() >= 4);
+        }
         return Commands.waitUntil(() -> intake.getBallCount() >= 4).raceWith(Commands.waitMs(ms));
     }
 

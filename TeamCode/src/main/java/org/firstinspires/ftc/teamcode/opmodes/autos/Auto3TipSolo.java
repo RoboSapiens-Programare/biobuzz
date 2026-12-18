@@ -132,7 +132,9 @@ public class Auto3TipSolo extends RobotOpMode {
                 /* == SECOND SHOT RIGHT HAND SIDE == */
                 AutoCommands.followThenShoot(shootRightTwo(), robot),
                 /* == GO TO PARK */
-                follow(Robot.follower, park()));
+                follow(Robot.follower, park()),
+                /* == STOP OPMODE */
+                AutoCommands.stopOpMode(this));
     }
 
     @Override

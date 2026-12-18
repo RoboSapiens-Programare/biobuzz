@@ -13,6 +13,9 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.commands.AutoCommands;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
@@ -22,11 +25,12 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 @Autonomous(name = "Auto 2 Tip Safe Solo", group = "Autonomous")
 public class Auto2TipSafeSolo extends RobotOpMode {
 
+    private ElapsedTime autoTimer = new ElapsedTime();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(38.6335, 7.7554, 180);
     private final Pose goGrabGarden = poseFactory.of(22.857, 14.5977, 225);
-    private final Pose grabGarden = poseFactory.of(8.1873, 8.292, 270);
+    private final Pose grabGarden = poseFactory.of(7.5873, 8.292, 270);
     private final Pose grabGardenSegment1Heading = poseFactory.of(8.1873, 8.292, 235);
     private final Pose grabGardenSegment2Start = poseFactory.of(8.1873, 8.292, 235);
     private final Pose grabGardenSegment2End = poseFactory.of(8.1873, 8.292, 270);
@@ -35,7 +39,9 @@ public class Auto2TipSafeSolo extends RobotOpMode {
 
     // Flower W (west) = "flower two" from Auto2TipSolo
     private final Pose goGrabFlowerW = poseFactory.of(18.6765, 48.325, 180);
-    private final Pose grabFlowerW = poseFactory.of(14.2178, 48.3191, 180);
+    private final Pose grabFlowerW = poseFactory.of(14.07178, 48.3191, 180);
+    private final Pose backFlowerW = poseFactory.of(18.7178, 48.3191, 180);
+    private final Pose revertFlowerW = poseFactory.of(15.7178, 48.3191, 180);
 
     private final Pose shootLeft = poseFactory.of(45.7459, 123.1059, 90);
     // Control points for the long cross-field travel flower W -> shoot left (field-tunable).
@@ -43,10 +49,12 @@ public class Auto2TipSafeSolo extends RobotOpMode {
     private final Pose shootLeftFromFlowerWControl2 = poseFactory.of(32.0, 110.0, 0);
 
     // Flower N (north) = "flower one" from Auto2TipSolo
-    private final Pose grabFlowerN = poseFactory.of(45.6887, 127.0028, 90);
+    private final Pose grabFlowerN = poseFactory.of(45.6887, 126.5028, 90);
+    private final Pose backFlowerN = poseFactory.of(45.6887, 124.0028, 90);
+    private final Pose revertFlowerN = poseFactory.of(45.6887, 126.0028, 90);
 
     // Control points for the long cross-field travel flower N -> shoot right (field-tunable).
-    private final Pose park = poseFactory.of(9.6166, 117.2769, 180);
+    private final Pose park = poseFactory.of(9.6166, 117.2769, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
@@ -64,15 +72,19 @@ public class Auto2TipSafeSolo extends RobotOpMode {
                 /* == GRAB FLOWER W (WEST) == */
                 follow(Robot.follower, goGrabFlowerW()),
                 AutoCommands.followWithIntake(grabFlowerW(), robot),
+                AutoCommands.followWithIntake(ensureFlowerW(), robot, false),
                 /* == SHOOT LEFT == */
                 AutoCommands.followThenShoot(shootLeftFromFlowerW(), robot),
                 /* == GRAB FLOWER N (NORTH) == */
                 AutoCommands.followWithIntake(grabFlowerN(), robot),
+                AutoCommands.followWithIntake(ensureFlowerN(), robot, false),
                 /* == SHOOT FLOWER N (NORTH) FROM LEFT == */
                 AutoCommands.followThenShoot(shootLeftFromFlowerN(), robot),
                 RobotCommands.raiseFlower(robot.intake),
                 /* == GO TO PARK == */
-                follow(Robot.follower, park()));
+                follow(Robot.follower, park()),
+                /* == STOP OPMODE */
+                AutoCommands.stopOpMode(this));
     }
 
     @Override
@@ -81,12 +93,22 @@ public class Auto2TipSafeSolo extends RobotOpMode {
         Robot.follower.update();
 
         robot.intake.raiseFlower();
-        robot.outtake.aimAt(Math.toRadians(100));
+        robot.outtake.aimAt(0);
         robot.outtake.stopIdling();
         Tracker.setEnabled(true);
         Tracker.setTrackingFrequency(50);
 
         schedule(autoRoutine());
+    }
+
+    @Override
+    public void onTelemetry(Telemetry t) {
+        t.addData("Elapsed Time", autoTimer.seconds());
+    }
+
+    @Override
+    public void onStart() {
+        autoTimer.reset();
     }
 
     @Override
@@ -115,13 +137,24 @@ public class Auto2TipSafeSolo extends RobotOpMode {
         return Paths.line(goGrabFlowerW, grabFlowerW).constant(grabFlowerW);
     }
 
+    public Path ensureFlowerW() {
+        return Paths.path(
+                Paths.line(grabFlowerW, backFlowerW).constant(backFlowerW),
+                Paths.line(backFlowerW, revertFlowerW).constant(backFlowerW));
+    }
+
     public Path shootLeftFromFlowerW() {
-        return Paths.curve(grabFlowerW, shootLeftFromFlowerWControl1, shootLeftFromFlowerWControl2, shootLeft)
-                .linear(grabFlowerW, shootLeft);
+        return Paths.curve(revertFlowerW, shootLeftFromFlowerWControl1, shootLeftFromFlowerWControl2, shootLeft)
+                .linear(revertFlowerW, shootLeft);
     }
 
     public Path grabFlowerN() {
         return Paths.line(shootLeft, grabFlowerN).constant(grabFlowerN);
+    }
+    public Path ensureFlowerN() {
+        return Paths.path(
+                Paths.line(grabFlowerN, backFlowerN).constant(backFlowerN),
+                Paths.line(backFlowerN, revertFlowerN).constant(backFlowerN));
     }
 
     public Path shootLeftFromFlowerN() {

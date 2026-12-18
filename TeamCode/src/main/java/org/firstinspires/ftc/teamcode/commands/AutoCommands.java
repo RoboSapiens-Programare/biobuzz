@@ -11,6 +11,7 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 
@@ -39,8 +40,8 @@ public final class AutoCommands {
         Command c = sequential(RobotCommands.pullBalls(robot.intake), follow(Robot.follower, p));
 
         if (wiggle) {
-            c = c.then(wiggle(2.0, 6.0, 6)
-                    .raceWith(RobotCommands.intakeTimeout(robot.intake, 1000)
+            c = c.then(wiggle(2.0, 6.0, 8)
+                    .raceWith(RobotCommands.intakeTimeout(robot.intake, 2500)
                             .then(RobotCommands.idleIntake(robot.intake))));
         } else {
             c = c.then(RobotCommands.intakeTimeout(robot.intake, 1000).then(RobotCommands.idleIntake(robot.intake)));
@@ -56,6 +57,10 @@ public final class AutoCommands {
 
     public static Command followThenShoot(Path p, Robot robot) {
         return sequential(follow(Robot.follower, p), fireShot(robot));
+    }
+
+    public static Command stopOpMode(OpMode opMode) {
+        return instant(opMode::requestOpModeStop);
     }
 
     public static Command wiggle(double distance, int rep) {

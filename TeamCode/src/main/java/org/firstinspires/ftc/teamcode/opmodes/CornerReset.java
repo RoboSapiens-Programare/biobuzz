@@ -13,6 +13,7 @@ public class CornerReset extends RobotOpMode {
     @Override
     public void onInit() {
         Robot.follower.setPose(new Pose(7.2, 6.5, Math.PI / 2));
-        requestOpModeStop();
+        robot.outtake.aimAt(0);
+        //        requestOpModeStop();
     }
 }

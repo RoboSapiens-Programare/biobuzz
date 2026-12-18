@@ -71,7 +71,9 @@ public class Auto2TipSolo extends RobotOpMode {
                 AutoCommands.followThenShoot(shootRight(), robot),
                 RobotCommands.raiseFlower(robot.intake),
                 /* == GO TO PARK */
-                follow(Robot.follower, park()));
+                follow(Robot.follower, park()),
+                /* == STOP OPMODE */
+                AutoCommands.stopOpMode(this));
     }
 
     @Override
