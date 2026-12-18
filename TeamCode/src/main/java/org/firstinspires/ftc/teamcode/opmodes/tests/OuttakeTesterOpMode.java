@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
@@ -10,6 +11,7 @@ import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 // @Disabled
 @TeleOp(name = "Outtake Auto Test", group = "Tests")
 @Configurable
+@Disabled
 public class OuttakeTesterOpMode extends RobotOpMode {
 
     private enum Step {

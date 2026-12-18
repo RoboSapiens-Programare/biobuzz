@@ -20,6 +20,9 @@ public class PIDTuner {
 
     public double kP, kI, kD;
 
+    /** Ultimate gain identified by the relay test, before the Ziegler-Nichols rules are applied. */
+    public double ultimateGain;
+
     public enum TuningStates {
         IDLE,
         TUNING,
@@ -111,6 +114,8 @@ public class PIDTuner {
         double avgAmplitude = totalAmplitude / recordedCycles;
 
         double kU = (4.0 * power) / (Math.PI * avgAmplitude);
+
+        ultimateGain = kU;
 
         kP = 0.6 * kU;
         kI = (1.2 * kU) / tU;

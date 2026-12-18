@@ -25,6 +25,7 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Outtake;
 import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
+import org.firstinspires.ftc.teamcode.utils.EdgeTrigger;
 
 @TeleOp
 @Configurable
@@ -52,10 +53,7 @@ public class TeleOP extends RobotOpMode {
     private FileTelemetry tuningLog;
     private String tuningError = "";
 
-    private boolean lastFire, lastPull, lastPush, lastFlower, lastReset, lastManual;
-    private boolean lastDriverMoving;
-    private boolean rightHeld, leftHeld;
-    private int lastBallCount = 0;
+    private boolean rightHeld, leftHeld, fireHeld;
     private String driveCurrentFLFR = "",
             driveCurrentRLRR = "",
             roller1Current = "",
@@ -63,15 +61,42 @@ public class TeleOP extends RobotOpMode {
             flywheelCurrent = "",
             intakeMax = "";
 
-    private double tuningVelocity = 2100;
+    private double tuningVelocity = 1300;
 
-    private static boolean onRise(boolean now, boolean last) {
-        return now && !last;
-    }
-
-    private static boolean onDrop(boolean now, boolean last) {
-        return !now && last;
-    }
+    private final EdgeTrigger pullTrigger =
+            new EdgeTrigger().onRise(() -> RobotCommands.pullBalls(robot.intake).schedule());
+    private final EdgeTrigger pushTrigger =
+            new EdgeTrigger().onRise(() -> RobotCommands.pushBalls(robot.intake).schedule());
+    private final EdgeTrigger intakeIdleTrigger = new EdgeTrigger()
+            .onDrop(() -> RobotCommands.idleIntake(robot.intake).schedule());
+    private final EdgeTrigger fireTrigger = new EdgeTrigger()
+            .onRise(() -> RobotCommands.fireWhileHeld(robot.outtake, robot.intake, robot.ledDriver, () -> fireHeld)
+                    .schedule());
+    private final EdgeTrigger flowerTrigger = new EdgeTrigger()
+            .onRise(() -> RobotCommands.toggleFlower(robot.intake).schedule());
+    private final EdgeTrigger resetTrigger = new EdgeTrigger().onRise(() -> {
+        follower.setPose(new Pose(38.5, 58.9, 0));
+        manualMode = ManualMode.FIELD_CENTRIC;
+    });
+    private final EdgeTrigger manualTrigger = new EdgeTrigger().onRise(() -> {
+        manualMode = manualMode == ManualMode.FIELD_CENTRIC ? ManualMode.ROBOT_CENTRIC : ManualMode.FIELD_CENTRIC;
+    });
+    private final EdgeTrigger trackToggleTrigger =
+            new EdgeTrigger().onRise(() -> Tracker.setEnabled(!Tracker.isEnabled()));
+    private final EdgeTrigger offsetPlusTrigger =
+            new EdgeTrigger().onRise(() -> Outtake.aimOffset += Math.toRadians(2.5));
+    private final EdgeTrigger offsetMinusTrigger =
+            new EdgeTrigger().onRise(() -> Outtake.aimOffset -= Math.toRadians(2.5));
+    private final EdgeTrigger stagedTrigger = new EdgeTrigger()
+            .onRise(() -> {
+                Tracker.setTrackingFrequency(TRACKING_HZ_OUTTAKE);
+                robot.ledDriver.playSweepGreen();
+            })
+            .onDrop(() -> {
+                Tracker.setTrackingFrequency(TRACKING_HZ_INTAKE);
+                robot.ledDriver.playSweep();
+            });
+    private final EdgeTrigger driveTrigger = new EdgeTrigger().onRise(() -> ActionLogger.log("drive"));
 
     @Override
     protected void onInit() {
@@ -92,7 +117,9 @@ public class TeleOP extends RobotOpMode {
         }
 
         robot.outtake.stopIdling();
+        //        robot.outtake.aimAt(0);
         robot.ledDriver.playSweep();
+        robot.intake.raiseFlower();
     }
 
     @Override
@@ -122,12 +149,6 @@ public class TeleOP extends RobotOpMode {
                 powers = new DrivePowers(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
                 break;
         }
-
-        boolean driverMoving = Math.abs(powers.forward()) + Math.abs(powers.strafe()) + Math.abs(powers.turn()) > 0.05;
-        if (driverMoving && !lastDriverMoving) {
-            ActionLogger.log("drive");
-        }
-        lastDriverMoving = driverMoving;
 
         follower.manual(powers);
 
@@ -163,58 +184,22 @@ public class TeleOP extends RobotOpMode {
 
         rightHeld = gamepad1.right_trigger > 0.1;
         leftHeld = gamepad1.left_trigger > 0.1;
-        boolean fire = gamepad1.right_bumper;
-        boolean flower = gamepad1.left_bumper;
-        boolean reset = gamepad1.options;
-        boolean manual = gamepad1.share;
-        int ballCount = robot.intake.getBallCount();
-
+        fireHeld = gamepad1.right_bumper;
         boolean pullHeld = rightHeld && !leftHeld;
         boolean pushHeld = leftHeld && !rightHeld;
 
-        if (onRise(pullHeld, lastPull)) {
-            RobotCommands.pullBalls(robot.intake).schedule();
-
-        } else if (onRise(pushHeld, lastPush)) {
-            RobotCommands.pushBalls(robot.intake).schedule();
-
-        } else if ((onDrop(pullHeld, lastPull) || onDrop(pushHeld, lastPush)) && !pullHeld && !pushHeld) {
-            RobotCommands.idleIntake(robot.intake).schedule();
-
-        } else if (onRise(fire, lastFire)) {
-            RobotCommands.fireWhileHeld(robot.outtake, robot.intake, robot.ledDriver, () -> gamepad1.right_bumper)
-                    .schedule();
-        } else if (onRise(flower, lastFlower)) {
-            RobotCommands.toggleFlower(robot.intake).schedule();
-
-        } else if (onRise(reset, lastReset)) {
-            follower.setPose(new Pose(40.4, 61.8, 0));
-            manualMode = ManualMode.FIELD_CENTRIC;
-
-        } else if (onRise(manual, lastManual)) {
-            if (manualMode == ManualMode.FIELD_CENTRIC) {
-                manualMode = ManualMode.ROBOT_CENTRIC;
-            } else {
-                manualMode = ManualMode.FIELD_CENTRIC;
-            }
-        }
-
-        if (onRise(ballCount >= 2, lastBallCount >= 2)) {
-            Tracker.setTrackingFrequency(TRACKING_HZ_OUTTAKE);
-            robot.ledDriver.playSweepGreen();
-
-        } else if (onDrop(ballCount >= 2, lastBallCount >= 2)) {
-            Tracker.setTrackingFrequency(TRACKING_HZ_INTAKE);
-            robot.ledDriver.playSweep();
-        }
-
-        lastFire = fire;
-        lastPull = pullHeld;
-        lastPush = pushHeld;
-        lastBallCount = ballCount;
-        lastFlower = flower;
-        lastReset = reset;
-        lastManual = manual;
+        pullTrigger.update(pullHeld);
+        pushTrigger.update(pushHeld);
+        intakeIdleTrigger.update(pullHeld || pushHeld);
+        fireTrigger.update(fireHeld);
+        flowerTrigger.update(gamepad1.left_bumper);
+        resetTrigger.update(gamepad1.options);
+        manualTrigger.update(gamepad1.share);
+        trackToggleTrigger.update(gamepad2.touchpad);
+        offsetPlusTrigger.update(gamepad2.dpad_left);
+        offsetMinusTrigger.update(gamepad2.dpad_right);
+        stagedTrigger.update(robot.intake.getBallCount() >= 2);
+        driveTrigger.update(Math.abs(powers.forward()) + Math.abs(powers.strafe()) + Math.abs(powers.turn()) > 0.05);
     }
 
     @Override
@@ -232,7 +217,7 @@ public class TeleOP extends RobotOpMode {
                 "Speed (cur/target)",
                 String.format("%.0f / %.0f", robot.outtake.getCurrentSpeed(), robot.outtake.getTarget()));
         t.addData("Ready", robot.outtake.shootReady());
-        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
+        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pivotPos));
         t.addData("Hood pos", String.format("%.3f", robot.outtake.hoodPos));
 
         if (diagnosticsDue()) {

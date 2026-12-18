@@ -8,12 +8,12 @@ import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 @TeleOp
 public class CornerReset extends RobotOpMode {
     @Override
-    public void onUpdate() {
-        requestOpModeStop();
-    }
+    public void onUpdate() {}
 
     @Override
-    public void onStart() {
+    public void onInit() {
         Robot.follower.setPose(new Pose(7.2, 6.5, Math.PI / 2));
+        robot.outtake.aimAt(0);
+        //        requestOpModeStop();
     }
 }

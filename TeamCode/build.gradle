@@ -1,5 +1,19 @@
+buildscript {
+    repositories {
+        mavenCentral()
+        google()
+        maven {
+            url "https://repo.dairy.foundation/releases"
+        }
+    }
+    dependencies {
+        classpath "dev.frozenmilk:Load:0.3.2"
+    }
+}
+
 apply plugin: 'com.android.application'
 apply plugin: 'com.diffplug.spotless'
+apply plugin: 'dev.frozenmilk.sinister.sloth.load'
 
 //
 // build.gradle in TeamCode
@@ -47,11 +61,12 @@ dependencies {
 
     implementation "com.bylazar:limelightproxy:1.0.6"
 
-    implementation "com.bylazar:configurables:1.0.5"
+    implementation "com.bylazar:configurables:1.0.7"
+    implementation("dev.frozenmilk.sinister:Sloth:0.3.2")
 
-    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
-    testImplementation "org.json:json:20240303"
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
+    testImplementation "org.junit.jupiter:junit-jupiter:6.1.3"
+    testImplementation "org.json:json:20260814"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:6.1.3"
 }
 
 spotless {

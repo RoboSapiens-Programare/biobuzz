@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
@@ -8,6 +9,7 @@ import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
 
 @Configurable
 @TeleOp(name = "Outtake Update Test", group = "Tests")
+@Disabled
 public class OuttakeUpdateOpMode extends RobotOpMode {
     public static double TARGET_VELOCITY = 1630;
 
@@ -36,7 +38,7 @@ public class OuttakeUpdateOpMode extends RobotOpMode {
         t.addData("At speed", atSpeed);
         t.addData("Gate open", robot.outtake.shootReady());
         t.addData("Track angle", String.format("%.1f deg", Math.toDegrees(robot.tracker.getTrackAngle())));
-        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pos));
+        t.addData("Pivot pos", String.format("%.3f", robot.outtake.pivotPos));
         t.addData("Distance", String.format("%.1f", robot.follower.pose().distance(Tracker.getTrackPose())));
     }
 }

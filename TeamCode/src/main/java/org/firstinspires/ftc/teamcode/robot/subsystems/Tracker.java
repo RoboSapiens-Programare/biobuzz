@@ -21,7 +21,7 @@ public class Tracker implements Subsystem {
     private static boolean hasComputed = false;
     private static boolean enabled = false;
     private static boolean rightHive = true;
-    private static final double SHOOTER_CENTER_OFFSET = Math.PI; // turret zero points at robot rear
+    private static final double SHOOTER_CENTER_OFFSET = 0; // turret zero points forward; positive angle is clockwise
     private static final double MIN_TRACK_DISTANCE = 5;
 
     // Hysteresis on the hive switch so the aim does not flap near the midline.
@@ -31,6 +31,8 @@ public class Tracker implements Subsystem {
     private static double lastTof = 0;
 
     private static boolean sotmEnabled = false;
+
+    public static double lagFF = 0.09;
 
     public static void setTrackingFrequency(double hz) {
         periodSec = hz > 0 ? 1.0 / hz : 0;
@@ -158,9 +160,9 @@ public class Tracker implements Subsystem {
         }
 
         double tof = Models.tof(dist);
-        if (sotmEnabled) {
-            Velocity v = Robot.follower.velocity();
+        Velocity v = Robot.follower.velocity();
 
+        if (sotmEnabled) {
             dx -= v.vx * tof;
             dy -= v.vy * tof;
             dist = Math.hypot(dx, dy);
@@ -168,6 +170,8 @@ public class Tracker implements Subsystem {
 
         double bearing = wrapAngle(Math.atan2(dy, dx) - robotPose.heading());
         double angle = SHOOTER_CENTER_OFFSET - bearing;
+
+        angle += Robot.follower.velocity().omega * lagFF;
 
         if (angle > Math.PI) {
             angle -= 2 * Math.PI;

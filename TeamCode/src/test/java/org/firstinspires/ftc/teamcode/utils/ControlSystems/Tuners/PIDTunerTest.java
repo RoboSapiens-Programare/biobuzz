@@ -32,6 +32,7 @@ class PIDTunerTest {
         double avgAmplitude = 5.0 / 2.0;
         double kU = (4.0 * 2.0) / (Math.PI * avgAmplitude);
 
+        assertEquals(kU, tuner.ultimateGain, 1e-12);
         assertEquals(0.6 * kU, tuner.kP, 1e-12);
         assertEquals((1.2 * kU) / tU, tuner.kI, 1e-12);
         assertEquals(0.075 * kU * tU, tuner.kD, 1e-12);

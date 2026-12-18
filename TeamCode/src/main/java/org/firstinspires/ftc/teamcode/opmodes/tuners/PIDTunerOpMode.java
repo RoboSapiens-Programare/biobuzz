@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tuners;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -16,6 +17,7 @@ import org.firstinspires.ftc.teamcode.utils.ControlSystems.Tuners.PIDTuner;
  * Press START to run.
  */
 @TeleOp(name = "PIDTuner", group = "Tuners")
+@Disabled
 public class PIDTunerOpMode extends OpMode {
     private static final String MOTOR_NAME = "flywheel";
     private static final double VELOCITY_SETPOINT = 1000;

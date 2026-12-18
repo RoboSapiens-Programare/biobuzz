@@ -41,7 +41,8 @@ public final class RobotCommands {
     }
 
     /**
-     * Fires until interrupted. Waits for the shooter to reach speed, then feeds continuously.
+     * Fires until interrupted. Feeds continuously; the wait for the shooter to reach speed
+     * (outtake.shootReady()) is commented out in fireWhileHeld.
      * Interrupted by {@link #safeStop(Outtake, Intake)}.
      */
     public static Command fireShooter(Outtake outtake, Intake intake, LEDDriver ledDriver) {
@@ -60,13 +61,22 @@ public final class RobotCommands {
                     ledDriver.setColor(Color.RED);
                 })
                 .setExecute(() -> {
-                    if (!firing[0] && outtake.shootReady()) {
+                    // Nu mai așteptăm velocity-ul shooter-ului înainte de a porni focul:
+                    // if (!firing[0] && outtake.shootReady()) {
+                    if (!firing[0]) {
                         firing[0] = true;
                         outtake.setFiring(true);
                     }
 
                     if (firing[0]) {
-                        intake.pullBalls(true);
+                        // Transferul nu mai e condiționat de shootReady(); rămâne doar
+                        // verificarea zonelor în care tragerea e interzisă:
+                        // if (outtake.isShotSuppressed() || !outtake.shootReady()) {
+                        if (outtake.isShotSuppressed()) {
+                            intake.idle();
+                        } else {
+                            intake.pullBalls(true);
+                        }
                     }
                 })
                 .setDone(() -> !held.getAsBoolean())
@@ -78,7 +88,8 @@ public final class RobotCommands {
     }
 
     /**
-     * Waits for the shooter to reach speed, then feeds continuously until interrupted.
+     * Feeds continuously until interrupted. The wait for the shooter to reach speed
+     * (outtake.shootReady()) is commented out in feedIfReady.
      * Does not control the gate or firing state; pair it with the shooter commands.
      */
     public static Command feedWhenReady(Outtake outtake, Intake intake) {
@@ -89,7 +100,9 @@ public final class RobotCommands {
     }
 
     private static void feedIfReady(Outtake outtake, Intake intake, boolean[] feeding) {
-        if (outtake.shootReady()) {
+        // Așteptarea după viteza shooter-ului (outtake.shootReady()) e dezactivată:
+        // if (outtake.shootReady() && !outtake.isShotSuppressed()) {
+        if (!outtake.isShotSuppressed()) {
             feeding[0] = true;
             intake.pullBalls(true);
         } else {
@@ -162,7 +175,10 @@ public final class RobotCommands {
      * Does not run the intake; pair it with {@link #pullBalls(Intake)} and {@link #idleIntake(Intake)}.
      */
     public static Command intakeTimeout(Intake intake, int ms) {
-        return Commands.waitUntil(() -> intake.getBallCount() >= 2).raceWith(Commands.waitMs(ms));
+        if (ms == 0) {
+            return Commands.waitUntil(() -> intake.getBallCount() >= 4);
+        }
+        return Commands.waitUntil(() -> intake.getBallCount() >= 4).raceWith(Commands.waitMs(ms));
     }
 
     public static Command shooterTimeout(Intake intake, int ms) {

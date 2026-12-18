@@ -2,11 +2,13 @@ package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.robot.Robot;
 import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
 
 @Autonomous
+@Disabled
 public class PrettyLocalizer extends RobotOpMode {
     @Override
     protected void onInit() {

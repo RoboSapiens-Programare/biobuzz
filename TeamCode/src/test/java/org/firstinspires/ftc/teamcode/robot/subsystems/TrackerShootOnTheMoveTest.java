@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 class TrackerShootOnTheMoveTest {
     private static final double MIN_TRACK_DISTANCE = 5.0;
     private static final double MAX_RANGE = Math.toRadians(360.0);
+    private static final double SHOOTER_CENTER_OFFSET = 0.0; // turret zero points forward
 
     private Tracker tracker;
 
@@ -93,7 +94,7 @@ class TrackerShootOnTheMoveTest {
         }
 
         double bearing = wrapAngle(Math.atan2(dy, dx) - robot.heading());
-        double angle = Math.PI - bearing;
+        double angle = SHOOTER_CENTER_OFFSET - bearing;
         if (angle > Math.PI) {
             angle -= 2 * Math.PI;
         }

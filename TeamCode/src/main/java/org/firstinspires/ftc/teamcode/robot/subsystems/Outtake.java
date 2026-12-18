@@ -9,11 +9,13 @@ import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 import org.firstinspires.ftc.teamcode.robot.ActionLogger;
 import org.firstinspires.ftc.teamcode.robot.Robot;
+import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
 
 @Configurable
 public class Outtake implements Subsystem {
 
     private final Flywheel flywheel = new Flywheel();
+    private final PFFController flywheelController;
     private final Roller rollers = new Roller();
 
     private final CachingServo gate;
@@ -29,35 +31,36 @@ public class Outtake implements Subsystem {
     private int lastAimVersion = Integer.MIN_VALUE;
 
     private double lastKP = Double.NaN;
-    private double lastKI = Double.NaN;
-    private double lastKD = Double.NaN;
     private double lastKS = Double.NaN;
     private double lastKV = Double.NaN;
 
-    public static double GATE_OPEN = 0.56;
-    public static double GATE_CLOSED = 0.45;
+    public static double GATE_OPEN = 0.1;
 
-    public static double kP = 0.0132;
-    public static double kI = 0.3770;
-    public static double kD = 0.0001;
-    public static double kS = 0.0667;
-    public static double kV = 0.0003;
+    public static double GATE_CLOSED = 0.38;
 
-    public double pos = 0;
-    public static double hoodAngle = 0.05;
+    public static double kP = 0.00891;
+    public static double kS = 0.12398;
+    public static double kV = 0.0003125;
+
+    public double pivotPos = 0;
+    public static double hoodAngle = 0.45;
     public double hoodPos = 0.05;
+
+    private final ExclusionGate exclusionGate;
 
     private final CachingServo hood;
 
-    public Outtake(HardwareMap hwMap) {
-        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"))
-                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"), true)
+    public Outtake(HardwareMap hwMap, ExclusionGate exclusionGate) {
+        this.exclusionGate = exclusionGate;
+
+        flywheel.addMotor(hwMap.get(DcMotorEx.class, "flywheel_one"), true)
+                .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"))
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
-                .setPIDConstants(kP, kI, kD)
-                .setFFConstants(kS, kV, 0)
                 .setTolerance(20)
-                .setIntegralTolerance(30)
                 .setIdlingPower(0.2);
+
+        flywheelController = new PFFController(kP, kS, kV, 0.0, -1.0, 1.0);
+        flywheel.setController(flywheelController);
 
         gate = new CachingServo(hwMap.get(Servo.class, "gate"));
 
@@ -72,23 +75,17 @@ public class Outtake implements Subsystem {
     }
 
     @Override
-    public void init() {
-        //        aimAt(0)
-    }
+    public void init() {}
 
     @Override
     public void update() {
-        if (kP != lastKP || kI != lastKI || kD != lastKD) {
+        if (kP != lastKP || kS != lastKS || kV != lastKV) {
             lastKP = kP;
-            lastKI = kI;
-            lastKD = kD;
-            flywheel.setPIDConstants(kP, kI, kD);
-        }
-
-        if (kS != lastKS || kV != lastKV) {
             lastKS = kS;
             lastKV = kV;
-            flywheel.setFFConstants(kS, kV, 0);
+            flywheelController.kP = kP;
+            flywheelController.kS = kS;
+            flywheelController.kV = kV;
         }
 
         if (tracker != null && Tracker.isEnabled()) {
@@ -108,7 +105,7 @@ public class Outtake implements Subsystem {
 
         flywheel.update();
 
-        if (firing) {
+        if (firing && !isShotSuppressed()) {
             setGate(GATE_OPEN);
         } else {
             setGate(GATE_CLOSED);
@@ -135,6 +132,11 @@ public class Outtake implements Subsystem {
             ActionLogger.log("shoot");
         }
         gate.setPosition(position);
+    }
+
+    /** True when the robot is currently inside a no-fire zone. */
+    public boolean isShotSuppressed() {
+        return exclusionGate.isSuppressed();
     }
 
     public void setTracker(Tracker tracker) {
@@ -180,11 +182,43 @@ public class Outtake implements Subsystem {
         return Math.max(0, Math.min(1, rad / PIVOT_RANGE));
     }
 
-    public void aimAt(double angleRad) {
+    /**
+     * Picks the representation of {@code angleRad} (mod 2&pi;) that is reachable within the pivot's
+     * travel range and closest to {@code lastAngleRad}. The pivot can rotate more than one full
+     * turn, so directions near the rear have two reachable representations; choosing the nearest
+     * one keeps the turret from swinging the long way around.
+     */
+    static double selectAimAngle(double angleRad, double lastAngleRad, double aimOffset) {
+        double min = -PIVOT_RANGE / 2 - aimOffset;
+        double max = PIVOT_RANGE / 2 - aimOffset;
 
-        pos = angleToPosition(angleRad);
-        pivot_left.setPosition(pos);
-        pivot_right.setPosition(pos);
+        double best = angleRad;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (int k = -2; k <= 2; k++) {
+            double candidate = angleRad + k * 2 * Math.PI;
+            if (candidate < min || candidate > max) {
+                continue;
+            }
+            double distance = Math.abs(candidate - lastAngleRad);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = candidate;
+            }
+        }
+
+        if (bestDistance == Double.POSITIVE_INFINITY) {
+            best = Math.max(min, Math.min(max, angleRad));
+        }
+        return best;
+    }
+
+    public void aimAt(double angleRad) {
+        double lastAngle = pivotPos * PIVOT_RANGE - PIVOT_RANGE / 2 - aimOffset;
+        double angle = selectAimAngle(angleRad, lastAngle, aimOffset);
+
+        pivotPos = angleToPosition(angle);
+        pivot_left.setPosition(pivotPos);
+        pivot_right.setPosition(pivotPos);
     }
 
     @Override

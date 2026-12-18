@@ -4,6 +4,8 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DigitalChannel;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
+import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 import org.firstinspires.ftc.teamcode.mechanisms.DebouncedSensor;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
 
@@ -24,6 +26,7 @@ public class Intake implements Subsystem {
     private final Roller rollerTwo = new Roller();
 
     private final DebouncedSensor sensorOne;
+    private final DebouncedSensor sensorTwo;
     private final DebouncedSensor sensorThree;
     private final DebouncedSensor sensorFour;
 
@@ -35,49 +38,49 @@ public class Intake implements Subsystem {
     private boolean force = false;
     private int ballCount = 0;
 
-    private boolean occupiedOne;
-    private boolean occupiedFour;
-    private boolean occupiedThree;
     private boolean staged;
 
-    private long pendingSinceOneMs;
-    private long pendingSinceTwoMs;
-    private long pendingSinceThreeMs;
-
-    //    private final Servo flowerLeft, flowerRight;
+    private final CachingServo flowerLeft, flowerRight;
     private FlowerPosition flowerPosition;
 
     /* CONFIGURABLES */
-    public static double PULL_POWER = 0.86;
-    public static boolean USE_INTAKE_SENSORS = false;
+    public static double PULL_POWER_ONE = 0.54;
+    public static double PULL_POWER_TWO = 0.3;
+    public static double LOWERED_FLOWER_POSITION = 0.62;
+    public static double RAISED_FLOWER_POSITION = 0.37;
+    public static boolean USE_INTAKE_SENSORS = true;
 
     public Intake(HardwareMap hwMap) {
         rollerOne.addMotor(hwMap.get(DcMotorEx.class, "roller_one"), true);
         rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_two"));
 
-        rollerOne.setPower(PULL_POWER);
-        rollerTwo.setPower(PULL_POWER);
+        rollerOne.setPower(PULL_POWER_ONE);
+        rollerTwo.setPower(PULL_POWER_TWO);
 
         if (USE_INTAKE_SENSORS) {
-            sensorOne = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_one"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
-            sensorThree = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_three"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
-            sensorFour = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_four"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorOne =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_3"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorTwo =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_4"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorThree =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_1"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorFour =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_2"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
 
-            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
-            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
+            ballCount = sensorOne.get() + sensorTwo.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorTwo.isOccupied();
 
         } else {
             sensorOne = null;
+            sensorTwo = null;
             sensorThree = null;
             sensorFour = null;
         }
 
-        //        flowerLeft = hwMap.get(Servo.class, "left_flower_servo");
-        //        flowerRight = hwMap.get(Servo.class, "right_flower_servo");
-        //        flowerRight.setDirection(Servo.Direction.REVERSE);
+        flowerLeft = new CachingServo(hwMap.get(Servo.class, "left_flower_servo"));
+        flowerRight = new CachingServo(hwMap.get(Servo.class, "right_flower_servo"));
+        flowerRight.setDirection(Servo.Direction.REVERSE);
+        flowerLeft.setDirection(Servo.Direction.REVERSE);
     }
 
     public void pullBalls() {
@@ -100,14 +103,14 @@ public class Intake implements Subsystem {
     }
 
     public void lowerFlower() {
-        //        flowerLeft.setPosition(0.4);
-        //        flowerRight.setPosition(0.4);
+        flowerLeft.setPosition(LOWERED_FLOWER_POSITION);
+        flowerRight.setPosition(LOWERED_FLOWER_POSITION);
         flowerPosition = FlowerPosition.LOWERED;
     }
 
     public void raiseFlower() {
-        //        flowerRight.setPosition(0.78);
-        //        flowerLeft.setPosition(0.78);
+        flowerRight.setPosition(RAISED_FLOWER_POSITION);
+        flowerLeft.setPosition(RAISED_FLOWER_POSITION);
         flowerPosition = FlowerPosition.RAISED;
     }
 
@@ -126,8 +129,6 @@ public class Intake implements Subsystem {
     @Override
     public void init() {
         mode = Mode.IDLE;
-
-        raiseFlower();
     }
 
     @Override
@@ -146,11 +147,12 @@ public class Intake implements Subsystem {
         }
 
         long now = System.currentTimeMillis();
-        boolean changed = sensorOne.update(now) | sensorThree.update(now) | sensorFour.update(now);
+        boolean changed =
+                sensorOne.update(now) | sensorTwo.update(now) | sensorThree.update(now) | sensorFour.update(now);
 
         if (changed) {
-            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
-            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
+            ballCount = sensorOne.get() + sensorTwo.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorTwo.isOccupied();
         }
     }
 

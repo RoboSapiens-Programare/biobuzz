@@ -73,9 +73,18 @@ public abstract class RobotOpMode extends OpMode {
         Scheduler.reset();
 
         robot = new Robot(hardwareMap);
+        robot.setFaultHandler(this::onAutoFault);
         robot.init();
 
         onInit();
+    }
+
+    private void onAutoFault(String reason) {
+        robot.outtake.setFiring(false);
+        robot.intake.idle();
+        telemetry.addData("AUTO FAIL", reason);
+        telemetry.update();
+        requestOpModeStop();
     }
 
     @Override
@@ -154,6 +163,11 @@ public abstract class RobotOpMode extends OpMode {
         telemetry.addData("X", pose.x());
         telemetry.addData("Y", pose.y());
         telemetry.addData("Heading", pose.heading());
+        telemetry.addData("No-fire", robot.exclusionGate.isSuppressed());
+
+        if (robot.isFaulted()) {
+            telemetry.addData("AUTO FAIL", robot.getFaultReason());
+        }
     }
 
     @Override

@@ -9,5 +9,5 @@ public final class HivePoses {
     public static final Pose RIGHT = new Pose(58, 56);
 
     /** Hive on the far side of the field. */
-    public static final Pose LEFT = new Pose(58, 88);
+    public static final Pose LEFT = new Pose(58, 85);
 }
