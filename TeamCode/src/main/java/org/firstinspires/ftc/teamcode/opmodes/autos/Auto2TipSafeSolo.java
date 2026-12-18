@@ -35,37 +35,32 @@ public class Auto2TipSafeSolo extends RobotOpMode {
 
     // Flower W (west) = "flower two" from Auto2TipSolo
     private final Pose goGrabFlowerW = poseFactory.of(18.6765, 48.325, 180);
-    private final Pose grabFlowerW = poseFactory.of(12.2178, 48.3191, 180);
+    private final Pose grabFlowerW = poseFactory.of(14.2178, 48.3191, 180);
 
-    private final Pose shootLeft = poseFactory.of(48.7459, 124.1059, 90);
+    private final Pose shootLeft = poseFactory.of(45.7459, 123.1059, 90);
     // Control points for the long cross-field travel flower W -> shoot left (field-tunable).
     private final Pose shootLeftFromFlowerWControl1 = poseFactory.of(18.0, 75.0, 0);
     private final Pose shootLeftFromFlowerWControl2 = poseFactory.of(32.0, 110.0, 0);
 
     // Flower N (north) = "flower one" from Auto2TipSolo
-    private final Pose grabFlowerN = poseFactory.of(48.6887, 128.0028, 90);
+    private final Pose grabFlowerN = poseFactory.of(45.6887, 127.0028, 90);
 
     // Control points for the long cross-field travel flower N -> shoot right (field-tunable).
-    private final Pose shootRightFromFlowerNControl1 = poseFactory.of(52.0, 95.0, 0);
-    private final Pose shootRightFromFlowerNControl2 = poseFactory.of(50.0, 40.0, 0);
-
     private final Pose park = poseFactory.of(9.6166, 117.2769, 180);
-    private final Pose parkControl1 = poseFactory.of(25.3004, 28.0549, 0);
-    private final Pose parkControl2 = poseFactory.of(50.605, 115.2349, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
                 /* DELAY FOR SYSTEM INIT */
-                waitMs(500),
+                waitMs(1000),
                 /* == SHOOT PRELOAD == */
                 AutoCommands.fireShot(robot),
                 /* == GRAB GARDEN == */
                 follow(Robot.follower, goGrabGarden()),
                 AutoCommands.followWithIntake(grabGarden(), robot),
                 /* == SHOOT RIGHT == */
-                RobotCommands.lowerFlower(robot.intake),
                 AutoCommands.followThenShoot(shootRightFromGarden(), robot),
+                RobotCommands.lowerFlower(robot.intake),
                 /* == GRAB FLOWER W (WEST) == */
                 follow(Robot.follower, goGrabFlowerW()),
                 AutoCommands.followWithIntake(grabFlowerW(), robot),
@@ -73,8 +68,8 @@ public class Auto2TipSafeSolo extends RobotOpMode {
                 AutoCommands.followThenShoot(shootLeftFromFlowerW(), robot),
                 /* == GRAB FLOWER N (NORTH) == */
                 AutoCommands.followWithIntake(grabFlowerN(), robot),
-                /* == SHOOT RIGHT == */
-                AutoCommands.followThenShoot(shootRightFromFlowerN(), robot),
+                /* == SHOOT FLOWER N (NORTH) FROM LEFT == */
+                AutoCommands.followThenShoot(shootLeftFromFlowerN(), robot),
                 RobotCommands.raiseFlower(robot.intake),
                 /* == GO TO PARK == */
                 follow(Robot.follower, park()));
@@ -129,12 +124,11 @@ public class Auto2TipSafeSolo extends RobotOpMode {
         return Paths.line(shootLeft, grabFlowerN).constant(grabFlowerN);
     }
 
-    public Path shootRightFromFlowerN() {
-        return Paths.curve(grabFlowerN, shootRightFromFlowerNControl1, shootRightFromFlowerNControl2, shootRight)
-                .linear(grabFlowerN, shootRight);
+    public Path shootLeftFromFlowerN() {
+        return Paths.line(grabFlowerN, shootLeft).constant(grabFlowerN);
     }
 
     public Path park() {
-        return Paths.curve(shootRight, parkControl1, parkControl2, park).constant(park);
+        return Paths.line(shootLeft, park).linear(shootLeft, park);
     }
 }

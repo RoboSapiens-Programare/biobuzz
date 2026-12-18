@@ -39,7 +39,7 @@ public final class AutoCommands {
         Command c = sequential(RobotCommands.pullBalls(robot.intake), follow(Robot.follower, p));
 
         if (wiggle) {
-            c = c.then(wiggle(1.0, 4)
+            c = c.then(wiggle(2.0, 6.0, 6)
                     .raceWith(RobotCommands.intakeTimeout(robot.intake, 1000)
                             .then(RobotCommands.idleIntake(robot.intake))));
         } else {
@@ -59,27 +59,42 @@ public final class AutoCommands {
     }
 
     public static Command wiggle(double distance, int rep) {
+        return wiggle(distance, 0.0, rep);
+    }
+
+    public static Command wiggle(double distanceIn, double yawDeg, int cycles) {
         return lazy(() -> {
             Pose p = Robot.follower.pose();
-            double dx = Math.cos(p.heading()) * distance / 2.0;
-            double dy = Math.sin(p.heading()) * distance / 2.0;
+            double half = distanceIn / 2.0;
+            double yaw = Math.toRadians(yawDeg);
+            double cos = Math.cos(p.heading());
+            double sin = Math.sin(p.heading());
 
-            Pose a = p.plus(new Pose(-dx, -dy));
-            Pose b = p.plus(new Pose(dx, dy));
+            Pose frontPlus = new Pose(p.x() + cos * half, p.y() + sin * half, p.heading() + yaw);
+            Pose frontMinus = new Pose(p.x() + cos * half, p.y() + sin * half, p.heading() - yaw);
+            Pose backMinus = new Pose(p.x() - cos * half, p.y() - sin * half, p.heading() - yaw);
+            Pose backPlus = new Pose(p.x() - cos * half, p.y() - sin * half, p.heading() + yaw);
 
-            Path leave = Paths.line(p, a).constant(p);
-            Path back = Paths.line(a, b).constant(p);
-            Path fwd = Paths.line(b, a).constant(p);
-            Path rejoin = Paths.line(a, p).constant(p);
+            Path toFrontPlus = Paths.line(p, frontPlus).linear(p, frontPlus);
+            Path frontPlusToBackMinus = Paths.line(frontPlus, backMinus).linear(frontPlus, backMinus);
+            Path backMinusToFrontMinus = Paths.line(backMinus, frontMinus).linear(backMinus, frontMinus);
+            Path frontMinusToBackPlus = Paths.line(frontMinus, backPlus).linear(frontMinus, backPlus);
+            Path backPlusToFrontPlus = Paths.line(backPlus, frontPlus).linear(backPlus, frontPlus);
+            Path backPlusToCenter = Paths.line(backPlus, p).linear(backPlus, p);
 
-            Command command = follow(Robot.follower, leave);
+            Command command = follow(Robot.follower, toFrontPlus);
 
-            int count = Math.max(0, rep);
+            int count = Math.max(0, cycles);
             for (int i = 0; i < count; i++) {
-                command = command.then(follow(Robot.follower, back)).then(follow(Robot.follower, fwd));
+                command = command.then(follow(Robot.follower, frontPlusToBackMinus))
+                        .then(follow(Robot.follower, backMinusToFrontMinus))
+                        .then(follow(Robot.follower, frontMinusToBackPlus));
+                if (i < count - 1) {
+                    command = command.then(follow(Robot.follower, backPlusToFrontPlus));
+                }
             }
 
-            return command.then(follow(Robot.follower, rejoin));
+            return command.then(follow(Robot.follower, backPlusToCenter));
         });
     }
 }

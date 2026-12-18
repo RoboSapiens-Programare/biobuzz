@@ -36,7 +36,7 @@ public class Outtake implements Subsystem {
 
     public static double GATE_OPEN = 0.1;
 
-    public static double GATE_CLOSED = 0.36;
+    public static double GATE_CLOSED = 0.38;
 
     public static double kP = 0.00891;
     public static double kS = 0.12398;

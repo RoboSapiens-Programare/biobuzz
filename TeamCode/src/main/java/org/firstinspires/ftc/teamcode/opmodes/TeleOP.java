@@ -53,6 +53,7 @@ public class TeleOP extends RobotOpMode {
     private String tuningError = "";
 
     private boolean lastFire, lastPull, lastPush, lastFlower, lastReset, lastManual;
+    private boolean lastTrackToggle, lastOffsetPlus, lastOffsetMinus;
     private boolean lastDriverMoving;
     private boolean rightHeld, leftHeld;
     private int lastBallCount = 0;
@@ -92,6 +93,7 @@ public class TeleOP extends RobotOpMode {
         }
 
         robot.outtake.stopIdling();
+        //        robot.outtake.aimAt(0);
         robot.ledDriver.playSweep();
         robot.intake.raiseFlower();
     }
@@ -173,6 +175,10 @@ public class TeleOP extends RobotOpMode {
         boolean pullHeld = rightHeld && !leftHeld;
         boolean pushHeld = leftHeld && !rightHeld;
 
+        boolean trackToggle = gamepad2.touchpad;
+        boolean offsetPlus = gamepad2.dpad_left;
+        boolean offsetMinus = gamepad2.dpad_right;
+
         if (onRise(pullHeld, lastPull)) {
             RobotCommands.pullBalls(robot.intake).schedule();
 
@@ -200,6 +206,14 @@ public class TeleOP extends RobotOpMode {
             }
         }
 
+        if (onRise(trackToggle, lastTrackToggle)) {
+            Tracker.setEnabled(!Tracker.isEnabled());
+        } else if (onRise(offsetPlus, lastOffsetPlus)) {
+            Outtake.aimOffset += Math.toRadians(2.5);
+        } else if (onRise(offsetMinus, lastOffsetMinus)) {
+            Outtake.aimOffset -= Math.toRadians(2.5);
+        }
+
         if (onRise(ballCount >= 2, lastBallCount >= 2)) {
             Tracker.setTrackingFrequency(TRACKING_HZ_OUTTAKE);
             robot.ledDriver.playSweepGreen();
@@ -216,6 +230,9 @@ public class TeleOP extends RobotOpMode {
         lastFlower = flower;
         lastReset = reset;
         lastManual = manual;
+        lastOffsetMinus = offsetMinus;
+        lastOffsetPlus = offsetPlus;
+        lastTrackToggle = trackToggle;
     }
 
     @Override

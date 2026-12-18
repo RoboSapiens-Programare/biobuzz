@@ -44,27 +44,28 @@ public class Intake implements Subsystem {
     private FlowerPosition flowerPosition;
 
     /* CONFIGURABLES */
-    public static double PULL_POWER = 0.54;
+    public static double PULL_POWER_ONE = 0.54;
+    public static double PULL_POWER_TWO = 0.3;
     public static double LOWERED_FLOWER_POSITION = 0.625;
     public static double RAISED_FLOWER_POSITION = 0.37;
-    public static boolean USE_INTAKE_SENSORS = false;
+    public static boolean USE_INTAKE_SENSORS = true;
 
     public Intake(HardwareMap hwMap) {
         rollerOne.addMotor(hwMap.get(DcMotorEx.class, "roller_one"), true);
         rollerTwo.addMotor(hwMap.get(DcMotorEx.class, "roller_two"));
 
-        rollerOne.setPower(PULL_POWER);
-        rollerTwo.setPower(PULL_POWER);
+        rollerOne.setPower(PULL_POWER_ONE);
+        rollerTwo.setPower(PULL_POWER_TWO);
 
         if (USE_INTAKE_SENSORS) {
             sensorOne =
-                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig3"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_3"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
             sensorTwo =
-                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig4"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_4"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
             sensorThree =
-                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig1"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_1"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
             sensorFour =
-                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig2"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig_2"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
 
             ballCount = sensorOne.get() + sensorTwo.get() + sensorThree.get() + sensorFour.get();
             staged = sensorOne.isOccupied() && sensorTwo.isOccupied();
