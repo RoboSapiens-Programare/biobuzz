@@ -26,6 +26,7 @@ public class Intake implements Subsystem {
     private final Roller rollerTwo = new Roller();
 
     private final DebouncedSensor sensorOne;
+    private final DebouncedSensor sensorTwo;
     private final DebouncedSensor sensorThree;
     private final DebouncedSensor sensorFour;
 
@@ -56,18 +57,21 @@ public class Intake implements Subsystem {
         rollerTwo.setPower(PULL_POWER);
 
         if (USE_INTAKE_SENSORS) {
-            sensorOne = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_one"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
-            sensorThree = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_three"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
-            sensorFour = new DebouncedSensor(
-                    hwMap.get(DigitalChannel.class, "intake_sensor_four"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorOne =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig3"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorTwo =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig4"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorThree =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig1"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
+            sensorFour =
+                    new DebouncedSensor(hwMap.get(DigitalChannel.class, "dig2"), SENSOR_DEBOUNCE_MS, POLL_INTERVAL_MS);
 
-            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
-            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
+            ballCount = sensorOne.get() + sensorTwo.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorTwo.isOccupied();
 
         } else {
             sensorOne = null;
+            sensorTwo = null;
             sensorThree = null;
             sensorFour = null;
         }
@@ -142,11 +146,12 @@ public class Intake implements Subsystem {
         }
 
         long now = System.currentTimeMillis();
-        boolean changed = sensorOne.update(now) | sensorThree.update(now) | sensorFour.update(now);
+        boolean changed =
+                sensorOne.update(now) | sensorTwo.update(now) | sensorThree.update(now) | sensorFour.update(now);
 
         if (changed) {
-            ballCount = sensorOne.get() + sensorThree.get() + sensorFour.get();
-            staged = sensorOne.isOccupied() && sensorThree.isOccupied();
+            ballCount = sensorOne.get() + sensorTwo.get() + sensorThree.get() + sensorFour.get();
+            staged = sensorOne.isOccupied() && sensorTwo.isOccupied();
         }
     }
 
