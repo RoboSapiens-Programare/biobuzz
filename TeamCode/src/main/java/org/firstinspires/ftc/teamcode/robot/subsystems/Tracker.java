@@ -27,6 +27,8 @@ public class Tracker implements Subsystem {
     // Hysteresis on the hive switch so the aim does not flap near the midline.
     private static final double SWITCH_TO_LEFT_Y = 73;
     private static final double SWITCH_TO_RIGHT_Y = 71;
+    public static double ADAPTIVE_VELOCITY_THRESHOLD = 5.0;
+    public static double ADAPTIVE_BAND_INCHES = 10.0;
     private static final double MAX_RANGE = Math.toRadians(360.0);
     private static double lastTof = 0;
 
@@ -65,13 +67,23 @@ public class Tracker implements Subsystem {
         setTrackPose(new Pose(x, y));
     }
 
-    private static Pose selectHivePose(Pose robotPose) {
+    private static Pose selectHivePose(Pose robotPose, Velocity velocity) {
         if (rightHive) {
-            if (robotPose.y() > SWITCH_TO_LEFT_Y) {
+            boolean crossed = robotPose.y() > SWITCH_TO_LEFT_Y;
+            boolean approaching = Robot.ADAPTIVE_SWITCHING
+                    && robotPose.y() > SWITCH_TO_LEFT_Y - ADAPTIVE_BAND_INCHES
+                    && velocity.vy > ADAPTIVE_VELOCITY_THRESHOLD;
+            if (crossed || approaching) {
                 rightHive = false;
             }
-        } else if (robotPose.y() < SWITCH_TO_RIGHT_Y) {
-            rightHive = true;
+        } else {
+            boolean crossed = robotPose.y() < SWITCH_TO_RIGHT_Y;
+            boolean approaching = Robot.ADAPTIVE_SWITCHING
+                    && robotPose.y() < SWITCH_TO_RIGHT_Y + ADAPTIVE_BAND_INCHES
+                    && velocity.vy < -ADAPTIVE_VELOCITY_THRESHOLD;
+            if (crossed || approaching) {
+                rightHive = true;
+            }
         }
 
         return rightHive ? HivePoses.RIGHT : HivePoses.LEFT;
@@ -146,7 +158,7 @@ public class Tracker implements Subsystem {
         }
 
         Pose robotPose = Robot.follower.pose();
-        setTrackPose(selectHivePose(robotPose));
+        setTrackPose(selectHivePose(robotPose, Robot.follower.velocity()));
 
         double dx = trackPose.x() - robotPose.x();
         double dy = trackPose.y() - robotPose.y();

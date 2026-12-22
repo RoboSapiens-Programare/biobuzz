@@ -30,9 +30,12 @@ public class Robot {
 
     private static List<LynxModule> allHubs = Collections.emptyList();
 
+    /** CONFIGURABLE FIELDS **/
     public static boolean TUNING = false;
+
     public static boolean USE_LIMELIGHT = false;
     public static boolean VERBOSE = false;
+    public static boolean ADAPTIVE_SWITCHING = true;
 
     /** Called when an autonomous routine hits an unrecoverable fault. */
     public interface FaultHandler {

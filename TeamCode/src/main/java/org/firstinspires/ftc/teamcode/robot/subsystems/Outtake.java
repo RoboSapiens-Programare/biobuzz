@@ -36,11 +36,11 @@ public class Outtake implements Subsystem {
 
     public static double GATE_OPEN = 0.1;
 
-    public static double GATE_CLOSED = 0.38;
+    public static double GATE_CLOSED = 0.36;
 
-    public static double kP = 0.00891;
-    public static double kS = 0.12398;
-    public static double kV = 0.0003125;
+    public static double kP = 0.00637;
+    public static double kS = 0.11934;
+    public static double kV = 0.0003435;
 
     public double pivotPos = 0;
     public static double hoodAngle = 0.45;
