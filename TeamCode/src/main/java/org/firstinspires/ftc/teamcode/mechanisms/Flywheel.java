@@ -3,8 +3,10 @@ package org.firstinspires.ftc.teamcode.mechanisms;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.util.Range;
 import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.Controller;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.FFController;
@@ -20,6 +22,17 @@ public class Flywheel implements Mechanism {
     private double tolerance = Double.NaN;
     private double integralTolerance = Double.NaN;
     private double lastPower = Double.NaN;
+
+    private double nominalVoltage = 12.0;
+    private double batteryVoltage = 12.0;
+
+    private static final int VELOCITY_SAMPLE_COUNT = 5;
+    private final double[] velocitySamples = new double[VELOCITY_SAMPLE_COUNT];
+    private final double[] sortedScratch = new double[VELOCITY_SAMPLE_COUNT];
+    private int velocitySampleCount = 0;
+    private int velocitySampleIndex = 0;
+    private double currentVelocity = 0.0;
+    private double rawVelocity = 0.0;
 
     public enum FlywheelMode {
         IDLING,
@@ -118,8 +131,14 @@ public class Flywheel implements Mechanism {
         return controller.velocityReached();
     }
 
+    /** Trimmed-mean velocity from the last {@value #VELOCITY_SAMPLE_COUNT} encoder readings. */
     public double getCurrentVelocity() {
-        return encoder.getVelocity();
+        return currentVelocity;
+    }
+
+    /** Most recent raw encoder velocity reading, before trimmed-mean filtering. */
+    public double getRawVelocity() {
+        return rawVelocity;
     }
 
     public double getTargetVelocity() {
@@ -150,6 +169,37 @@ public class Flywheel implements Mechanism {
         return this;
     }
 
+    /**
+     * Sets the battery voltage the feedforward gains were tuned at. The controller output is scaled
+     * by {@code nominalVoltage / batteryVoltage} so the same gains behave consistently as the
+     * battery sags.
+     */
+    public Flywheel setNominalVoltage(double nominalVoltage) {
+        if (nominalVoltage > 0) {
+            this.nominalVoltage = nominalVoltage;
+        }
+        return this;
+    }
+
+    /** Sets the current battery voltage used for feedforward/command compensation. */
+    public void setBatteryVoltage(double batteryVoltage) {
+        if (batteryVoltage > 0) {
+            this.batteryVoltage = batteryVoltage;
+        }
+    }
+
+    public double getNominalVoltage() {
+        return nominalVoltage;
+    }
+
+    public double getBatteryVoltage() {
+        return batteryVoltage;
+    }
+
+    private double compensate(double power) {
+        return Range.clip(power * (nominalVoltage / batteryVoltage), -1.0, 1.0);
+    }
+
     @Override
     public void init() {}
 
@@ -176,14 +226,40 @@ public class Flywheel implements Mechanism {
         return Double.isNaN(lastPower) ? 0.0 : lastPower;
     }
 
+    /**
+     * Reads the encoder once and updates the trimmed-mean velocity estimate: sorts the last
+     * {@value #VELOCITY_SAMPLE_COUNT} readings, drops the min and max (once at least 3 samples are
+     * available), and averages the rest. This rejects single-sample spikes while averaging out
+     * ordinary jitter. Call once per loop after bulk-cache clearing; {@link #update()} uses this
+     * estimate rather than reading the encoder again.
+     */
+    public void sampleVelocity() {
+        rawVelocity = encoder.getVelocity();
+        velocitySamples[velocitySampleIndex] = rawVelocity;
+        velocitySampleIndex = (velocitySampleIndex + 1) % VELOCITY_SAMPLE_COUNT;
+        if (velocitySampleCount < VELOCITY_SAMPLE_COUNT) {
+            velocitySampleCount++;
+        }
+
+        System.arraycopy(velocitySamples, 0, sortedScratch, 0, velocitySampleCount);
+        Arrays.sort(sortedScratch, 0, velocitySampleCount);
+
+        int trim = velocitySampleCount >= 3 ? 1 : 0;
+        double sum = 0;
+        for (int i = trim; i < velocitySampleCount - trim; i++) {
+            sum += sortedScratch[i];
+        }
+        currentVelocity = sum / (velocitySampleCount - 2 * trim);
+    }
+
     @Override
     public void update() {
         switch (mode) {
             case IDLING:
-                applyPower(idlingPower);
+                applyPower(compensate(idlingPower));
                 break;
             case PRIMED:
-                applyPower(controller.update(encoder.getVelocity()));
+                applyPower(compensate(controller.update(currentVelocity)));
                 break;
         }
     }
@@ -191,6 +267,12 @@ public class Flywheel implements Mechanism {
     @Override
     public void reset() {
         controller.reset();
+
+        Arrays.fill(velocitySamples, 0);
+        velocitySampleCount = 0;
+        velocitySampleIndex = 0;
+        currentVelocity = 0;
+        rawVelocity = 0;
 
         for (int i = 0, n = motors.size(); i < n; i++) {
             motors.get(i).setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);

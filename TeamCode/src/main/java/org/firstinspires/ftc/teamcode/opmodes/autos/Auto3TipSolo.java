@@ -1,13 +1,10 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
-import static com.pedropathing.api.Paths.*;
-import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -16,13 +13,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import org.firstinspires.ftc.teamcode.commands.AutoCommands;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
-import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
+import org.firstinspires.ftc.teamcode.robot.opmode.AutoOpMode;
 
 @Autonomous(name = "Auto 3 Tip Solo", group = "Autonomous")
-public class Auto3TipSolo extends RobotOpMode {
-
-    private final PoseFactory poseFactory = PoseFactory.degrees();
+public class Auto3TipSolo extends AutoOpMode {
 
     private final Pose start = poseFactory.of(38.6335, 7.7554, 180);
     private final Pose goGrabGarden = poseFactory.of(22.857, 14.5977, 225);
@@ -52,6 +46,52 @@ public class Auto3TipSolo extends RobotOpMode {
     private final Pose park = poseFactory.of(9.6166, 117.2769, 180);
     private final Pose parkControl1 = poseFactory.of(15.6963, 28.6952, 0);
     private final Pose parkControl2 = poseFactory.of(50.605, 115.2349, 0);
+
+    @Override
+    protected Pose startPose() {
+        return start;
+    }
+
+    @Override
+    protected double aimAngleRad() {
+        return Math.toRadians(100);
+    }
+
+    @Override
+    protected boolean stopIdlingOnInit() {
+        return false;
+    }
+
+    @Override
+    protected Command autoRoutine() {
+        return sequential(
+                /* == SHOOT PRELOAD == */
+                AutoCommands.fireShot(robot),
+                /* == GRAB GARDEN == */
+                follow(Robot.follower, goGrabGarden()),
+                AutoCommands.followWithIntake(grabGarden(), robot),
+                /* == SHOOT LEFT HAND SIDE == */
+                RobotCommands.lowerFlower(robot.intake),
+                AutoCommands.followThenShoot(shootLeft(), robot),
+                /* == GRAB FLOWER == */
+                AutoCommands.followWithIntake(grabFlowerOne(), robot),
+                /* == SECOND SHOT LEFT HAND SIDE == */
+                AutoCommands.fireShot(robot),
+                /* == GRAB SECOND FLOWER == */
+                follow(Robot.follower, goGrabFlowerTwo()),
+                AutoCommands.followWithIntake(grabFlowerTwo(), robot),
+                /* == SHOOT RIGHT HAND SIDE == */
+                AutoCommands.followThenShoot(shootRight(), robot),
+                /* == GRAB ALLIANCE PRELOAD == */
+                follow(Robot.follower, goGrabAlliance()),
+                AutoCommands.followWithIntake(grabAlliance(), robot),
+                /* == SECOND SHOT RIGHT HAND SIDE == */
+                AutoCommands.followThenShoot(shootRightTwo(), robot),
+                /* == GO TO PARK */
+                follow(Robot.follower, park()),
+                /* == STOP OPMODE */
+                AutoCommands.stopOpMode(this));
+    }
 
     public Path goGrabGarden() {
         return Paths.line(start, goGrabGarden).linear(start, goGrabGarden);
@@ -105,51 +145,4 @@ public class Auto3TipSolo extends RobotOpMode {
     public Path park() {
         return Paths.curve(parkStart, parkControl1, parkControl2, park).linear(parkStart, park);
     }
-
-    // Autonomous routine
-    public Command autoRoutine() {
-        return sequential(
-                /* == SHOOT PRELOAD == */
-                AutoCommands.fireShot(robot),
-                /* == GRAB GARDEN == */
-                follow(Robot.follower, goGrabGarden()),
-                AutoCommands.followWithIntake(grabGarden(), robot),
-                /* == SHOOT LEFT HAND SIDE == */
-                RobotCommands.lowerFlower(robot.intake),
-                AutoCommands.followThenShoot(shootLeft(), robot),
-                /* == GRAB FLOWER == */
-                AutoCommands.followWithIntake(grabFlowerOne(), robot),
-                /* == SECOND SHOT LEFT HAND SIDE == */
-                AutoCommands.fireShot(robot),
-                /* == GRAB SECOND FLOWER == */
-                follow(Robot.follower, goGrabFlowerTwo()),
-                AutoCommands.followWithIntake(grabFlowerTwo(), robot),
-                /* == SHOOT RIGHT HAND SIDE == */
-                AutoCommands.followThenShoot(shootRight(), robot),
-                /* == GRAB ALLIANCE PRELOAD == */
-                follow(Robot.follower, goGrabAlliance()),
-                AutoCommands.followWithIntake(grabAlliance(), robot),
-                /* == SECOND SHOT RIGHT HAND SIDE == */
-                AutoCommands.followThenShoot(shootRightTwo(), robot),
-                /* == GO TO PARK */
-                follow(Robot.follower, park()),
-                /* == STOP OPMODE */
-                AutoCommands.stopOpMode(this));
-    }
-
-    @Override
-    public void onInit() {
-        Robot.follower.setPose(start);
-        Robot.follower.update();
-
-        robot.intake.raiseFlower();
-        robot.outtake.aimAt(Math.toRadians(100));
-        Tracker.setEnabled(true);
-        Tracker.setTrackingFrequency(50);
-
-        schedule(autoRoutine());
-    }
-
-    @Override
-    public void onUpdate() {}
 }

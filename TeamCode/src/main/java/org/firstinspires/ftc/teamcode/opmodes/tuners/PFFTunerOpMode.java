@@ -204,6 +204,7 @@ public class PFFTunerOpMode extends OpMode {
         lastDpadLeft = dpadLeft;
         lastDpadRight = dpadRight;
 
+        flywheel.sampleVelocity();
         flywheel.update();
 
         double currentVelocity = flywheel.getCurrentVelocity();

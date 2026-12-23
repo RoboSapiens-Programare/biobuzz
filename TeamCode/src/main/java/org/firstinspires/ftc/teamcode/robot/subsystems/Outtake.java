@@ -4,6 +4,8 @@ import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.Range;
 import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
 import org.firstinspires.ftc.teamcode.mechanisms.Roller;
@@ -38,15 +40,33 @@ public class Outtake implements Subsystem {
 
     public static double GATE_CLOSED = 0.36;
 
-    public static double kP = 0.00637;
-    public static double kS = 0.11934;
-    public static double kV = 0.0003435;
+    public static double kP = 0.00793;
+    public static double kS = 0.056496;
+    public static double kV = 0.0003672;
+    /**
+     * Battery voltage the flywheel feedforward gains (kS/kV) were tuned at. Runtime power is
+     * scaled by {@code NOMINAL_VOLTAGE / currentBatteryVoltage} to keep behavior consistent as the
+     * battery sags. The flywheel tuner measures and writes this value.
+     */
+    public static double NOMINAL_VOLTAGE = 12.82;
+    /** EMA alpha for the battery voltage reading (battery voltage changes slowly). */
+    public static double VOLTAGE_FILTER_ALPHA = 0.15;
+    /** Maximum speed error to *enter* the ready state (t/s). */
+    public static double READY_ENTER_TOLERANCE = 20.0;
+    /** Speed error that immediately *exits* the ready state (t/s). */
+    public static double READY_EXIT_TOLERANCE = 40.0;
+    private static final int READY_CONSECUTIVE_LOOPS = 3;
 
     public double pivotPos = 0;
     public static double hoodAngle = 0.45;
     public double hoodPos = 0.05;
 
     private final ExclusionGate exclusionGate;
+    private final VoltageSensor voltageSensor;
+    private double batteryVoltage = NOMINAL_VOLTAGE;
+    private boolean voltageInitialized = false;
+    private boolean shotReady = false;
+    private int readyStreak = 0;
 
     private final CachingServo hood;
 
@@ -57,7 +77,8 @@ public class Outtake implements Subsystem {
                 .addMotor(hwMap.get(DcMotorEx.class, "flywheel_two"))
                 .setEncoder(hwMap.get(DcMotorEx.class, "flywheel_one"))
                 .setTolerance(20)
-                .setIdlingPower(0.2);
+                .setIdlingPower(0.2)
+                .setNominalVoltage(NOMINAL_VOLTAGE);
 
         flywheelController = new PFFController(kP, kS, kV, 0.0, -1.0, 1.0);
         flywheel.setController(flywheelController);
@@ -72,6 +93,8 @@ public class Outtake implements Subsystem {
 
         pivot_left.setCachingTolerance(PIVOT_TOLERANCE);
         pivot_right.setCachingTolerance(PIVOT_TOLERANCE);
+
+        voltageSensor = resolveVoltageSensor(hwMap);
     }
 
     @Override
@@ -86,6 +109,19 @@ public class Outtake implements Subsystem {
             flywheelController.kP = kP;
             flywheelController.kS = kS;
             flywheelController.kV = kV;
+        }
+
+        flywheel.setNominalVoltage(NOMINAL_VOLTAGE);
+        double voltage = readBatteryVoltage();
+        if (voltage > 0) {
+            if (!voltageInitialized) {
+                batteryVoltage = voltage;
+                voltageInitialized = true;
+            } else {
+                double alpha = Range.clip(VOLTAGE_FILTER_ALPHA, 0.0, 1.0);
+                batteryVoltage += alpha * (voltage - batteryVoltage);
+            }
+            flywheel.setBatteryVoltage(batteryVoltage);
         }
 
         if (tracker != null && Tracker.isEnabled()) {
@@ -103,7 +139,9 @@ public class Outtake implements Subsystem {
             }
         }
 
+        flywheel.sampleVelocity();
         flywheel.update();
+        updateShotReady();
 
         if (firing && !isShotSuppressed()) {
             setGate(GATE_OPEN);
@@ -159,12 +197,66 @@ public class Outtake implements Subsystem {
         return flywheel.getCurrentVelocity();
     }
 
+    public double getRawSpeed() {
+        return flywheel.getRawVelocity();
+    }
+
     public void setVelocity(double velocity) {
         flywheel.setTargetVelocity(velocity);
     }
 
+    /**
+     * Readiness with hysteresis: requires {@value #READY_CONSECUTIVE_LOOPS} consecutive in-band
+     * loops to enter the ready state, and drops immediately on a large error. Unlike
+     * {@link Flywheel#velocityReached()}, this is meant for gating shots, not tuning.
+     */
     public boolean shootReady() {
-        return flywheel.velocityReached();
+        return shotReady;
+    }
+
+    private void updateShotReady() {
+        double error = Math.abs(getTarget() - getCurrentSpeed());
+        if (shotReady) {
+            if (error > READY_EXIT_TOLERANCE) {
+                shotReady = false;
+                readyStreak = 0;
+            }
+            return;
+        }
+
+        if (error <= READY_ENTER_TOLERANCE) {
+            readyStreak++;
+            if (readyStreak >= READY_CONSECUTIVE_LOOPS) {
+                shotReady = true;
+            }
+        } else {
+            readyStreak = 0;
+        }
+    }
+
+    public double getBatteryVoltage() {
+        return batteryVoltage;
+    }
+
+    private static VoltageSensor resolveVoltageSensor(HardwareMap hwMap) {
+        VoltageSensor sensor = null;
+        double min = Double.POSITIVE_INFINITY;
+        for (VoltageSensor candidate : hwMap.voltageSensor) {
+            double v = candidate.getVoltage();
+            if (v > 0 && v < min) {
+                min = v;
+                sensor = candidate;
+            }
+        }
+        return sensor;
+    }
+
+    private double readBatteryVoltage() {
+        if (voltageSensor == null) {
+            return Double.NaN;
+        }
+        double v = voltageSensor.getVoltage();
+        return v > 0 ? v : Double.NaN;
     }
 
     public void startIdling() {
@@ -222,7 +314,12 @@ public class Outtake implements Subsystem {
     }
 
     @Override
-    public void reset() {}
+    public void reset() {
+        voltageInitialized = false;
+        batteryVoltage = NOMINAL_VOLTAGE;
+        shotReady = false;
+        readyStreak = 0;
+    }
 
     @Override
     public void stop() {

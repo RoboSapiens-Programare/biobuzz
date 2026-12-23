@@ -1,13 +1,10 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
-import static com.pedropathing.api.Paths.*;
-import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -16,13 +13,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import org.firstinspires.ftc.teamcode.commands.AutoCommands;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
-import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
+import org.firstinspires.ftc.teamcode.robot.opmode.AutoOpMode;
 
 @Autonomous(name = "Auto 2 Tip Solo", group = "Autonomous")
-public class Auto2TipSolo extends RobotOpMode {
-
-    private final PoseFactory poseFactory = PoseFactory.degrees();
+public class Auto2TipSolo extends AutoOpMode {
 
     private final Pose start = poseFactory.of(38.6335, 7.7554, 180);
     private final Pose goGrabGarden = poseFactory.of(22.857, 14.5977, 225);
@@ -47,8 +41,18 @@ public class Auto2TipSolo extends RobotOpMode {
     private final Pose parkControl1 = poseFactory.of(25.3004, 28.0549, 0);
     private final Pose parkControl2 = poseFactory.of(50.605, 115.2349, 0);
 
-    // Autonomous routine
-    public Command autoRoutine() {
+    @Override
+    protected Pose startPose() {
+        return start;
+    }
+
+    @Override
+    protected double aimAngleRad() {
+        return Math.toRadians(100);
+    }
+
+    @Override
+    protected Command autoRoutine() {
         return sequential(
                 /* DELAY FOR SYSTEM INIT */
                 waitMs(500),
@@ -75,23 +79,6 @@ public class Auto2TipSolo extends RobotOpMode {
                 /* == STOP OPMODE */
                 AutoCommands.stopOpMode(this));
     }
-
-    @Override
-    public void onInit() {
-        Robot.follower.setPose(start);
-        Robot.follower.update();
-
-        robot.intake.raiseFlower();
-        robot.outtake.aimAt(Math.toRadians(100));
-        robot.outtake.stopIdling();
-        Tracker.setEnabled(true);
-        Tracker.setTrackingFrequency(50);
-
-        schedule(autoRoutine());
-    }
-
-    @Override
-    public void onUpdate() {}
 
     public Path goGrabGarden() {
         return Paths.line(start, goGrabGarden).linear(start, goGrabGarden);

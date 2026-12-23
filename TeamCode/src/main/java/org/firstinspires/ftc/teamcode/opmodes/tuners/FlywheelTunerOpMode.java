@@ -6,10 +6,12 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 import java.util.List;
 import org.firstinspires.ftc.teamcode.mechanisms.Flywheel;
+import org.firstinspires.ftc.teamcode.robot.subsystems.Outtake;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.PFFController;
 import org.firstinspires.ftc.teamcode.utils.ControlSystems.Tuners.PFFAutoTuner;
 
@@ -47,14 +49,14 @@ public class FlywheelTunerOpMode extends OpMode {
     private static final double FF_TIMEOUT_SECONDS = 30.0;
 
     // P relay stage
-    private static final double P_SETPOINT = 1000.0;
+    private static final double P_SETPOINT = 1500.0;
     private static final double RELAY_POWER = 0.2;
     private static final int RELAY_CYCLES = 8;
     private static final double RELAY_TIMEOUT_SECONDS = 20.0;
     private static final double P_GAIN_FACTOR = 0.5;
 
     // Verify stage
-    private static final double VERIFY_TOLERANCE = 25.0;
+    private static final double VERIFY_TOLERANCE = 20.0;
     private static final double VERIFY_SETTLE_SECONDS = 0.5;
     private static final double VERIFY_TIMEOUT_SECONDS = 5.0;
 
@@ -68,6 +70,11 @@ public class FlywheelTunerOpMode extends OpMode {
     private int verifySamples = 0;
 
     private List<LynxModule> hubs;
+    private VoltageSensor voltageSensor;
+    private double nominalVoltage = 12.0;
+    private double nominalVoltageSum = 0.0;
+    private int nominalVoltageSamples = 0;
+    private boolean nominalVoltageCaptured = false;
 
     @Override
     public void init() {
@@ -94,6 +101,14 @@ public class FlywheelTunerOpMode extends OpMode {
         built.setIdlingPower(0);
         flywheel = built;
 
+        voltageSensor = resolveVoltageSensor();
+        double initialVoltage = readBatteryVoltage();
+        if (!Double.isNaN(initialVoltage)) {
+            nominalVoltage = initialVoltage;
+        }
+        flywheel.setNominalVoltage(nominalVoltage);
+        flywheel.setBatteryVoltage(nominalVoltage);
+
         tuner = new PFFAutoTuner(
                 MAX_POWER,
                 POWER_STEP,
@@ -117,6 +132,9 @@ public class FlywheelTunerOpMode extends OpMode {
         for (LynxModule hub : hubs) {
             hub.clearBulkCache();
         }
+        flywheel.sampleVelocity();
+
+        sampleNominalVoltage();
 
         PFFAutoTuner.TuningStates state = tuner.getState();
 
@@ -135,6 +153,7 @@ public class FlywheelTunerOpMode extends OpMode {
         telemetry.addData("Stage", stageSummary());
         telemetry.addData("Velocity", String.format("%.0f", flywheel.getCurrentVelocity()));
         telemetry.addData("Power", String.format("%.3f", flywheel.getPower()));
+        telemetry.addData("Battery voltage", String.format("%.2f V", getDisplayVoltage()));
 
         if (state != PFFAutoTuner.TuningStates.IDLE) {
             telemetry.addLine();
@@ -145,6 +164,7 @@ public class FlywheelTunerOpMode extends OpMode {
                 telemetry.addData("kP", String.format("%.5f", tuner.kP));
             }
             telemetry.addData("Setpoint", String.format("%.0f", P_SETPOINT));
+            telemetry.addData("Nominal voltage", String.format("%.2f V%s", nominalVoltage, nominalVoltageCaptured ? "" : " (measuring)"));
         }
 
         if (state == PFFAutoTuner.TuningStates.FAILED && tuner.failureReason != null) {
@@ -163,7 +183,7 @@ public class FlywheelTunerOpMode extends OpMode {
             if (verifyTimer.seconds() > VERIFY_TIMEOUT_SECONDS) {
                 telemetry.addData("Verdict", flywheel.velocityReached() ? "HOLDS" : "DOES NOT HOLD");
             }
-            telemetry.addLine("Copy kS, kV, kP into the PFF controller config.");
+            telemetry.addLine("Copy kS, kV, kP, NOMINAL_VOLTAGE into Outtake config.");
         }
 
         telemetry.update();
@@ -183,6 +203,13 @@ public class FlywheelTunerOpMode extends OpMode {
     }
 
     private void startVerify() {
+        captureNominalVoltage();
+
+        // Persist the measured nominal for this session so the next Outtake instance is plug-and-play.
+        Outtake.NOMINAL_VOLTAGE = nominalVoltage;
+        flywheel.setNominalVoltage(nominalVoltage);
+        flywheel.setBatteryVoltage(nominalVoltage);
+
         PFFController controller = new PFFController(tuner.kP, tuner.kS, tuner.kV, 0.0, -MAX_POWER, MAX_POWER);
 
         flywheel.setController(controller);
@@ -210,6 +237,58 @@ public class FlywheelTunerOpMode extends OpMode {
             verifySumAbsError += Math.abs(error);
             verifySamples++;
         }
+    }
+
+    private void sampleNominalVoltage() {
+        if (nominalVoltageCaptured || tuner.getStage() != PFFAutoTuner.TuningStages.FF_RAMP) {
+            return;
+        }
+        double voltage = readBatteryVoltage();
+        if (!Double.isNaN(voltage)) {
+            nominalVoltageSum += voltage;
+            nominalVoltageSamples++;
+        }
+    }
+
+    private void captureNominalVoltage() {
+        if (nominalVoltageCaptured) {
+            return;
+        }
+        if (nominalVoltageSamples > 0) {
+            nominalVoltage = nominalVoltageSum / nominalVoltageSamples;
+        } else {
+            double voltage = readBatteryVoltage();
+            if (!Double.isNaN(voltage)) {
+                nominalVoltage = voltage;
+            }
+        }
+        nominalVoltageCaptured = true;
+    }
+
+    private double getDisplayVoltage() {
+        double voltage = readBatteryVoltage();
+        return Double.isNaN(voltage) ? nominalVoltage : voltage;
+    }
+
+    private VoltageSensor resolveVoltageSensor() {
+        VoltageSensor sensor = null;
+        double min = Double.POSITIVE_INFINITY;
+        for (VoltageSensor candidate : hardwareMap.voltageSensor) {
+            double v = candidate.getVoltage();
+            if (v > 0 && v < min) {
+                min = v;
+                sensor = candidate;
+            }
+        }
+        return sensor;
+    }
+
+    private double readBatteryVoltage() {
+        if (voltageSensor == null) {
+            return Double.NaN;
+        }
+        double v = voltageSensor.getVoltage();
+        return v > 0 ? v : Double.NaN;
     }
 
     private String tuneSummary() {

@@ -1,31 +1,22 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
-import static com.pedropathing.api.Paths.*;
-import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
 import com.pedropathing.api.Paths;
-import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.util.ElapsedTime;
-import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.commands.AutoCommands;
 import org.firstinspires.ftc.teamcode.commands.RobotCommands;
 import org.firstinspires.ftc.teamcode.robot.Robot;
-import org.firstinspires.ftc.teamcode.robot.opmode.RobotOpMode;
-import org.firstinspires.ftc.teamcode.robot.subsystems.Tracker;
+import org.firstinspires.ftc.teamcode.robot.opmode.AutoOpMode;
 
 @Autonomous(name = "Auto 2 Tip Safe Solo", group = "Autonomous")
-public class Auto2TipSafeSolo extends RobotOpMode {
-
-    private ElapsedTime autoTimer = new ElapsedTime();
-    private final PoseFactory poseFactory = PoseFactory.degrees();
+public class Auto2TipSafeSolo extends AutoOpMode {
 
     private final Pose start = poseFactory.of(38.6335, 7.7554, 180);
     private final Pose goGrabGarden = poseFactory.of(22.857, 14.5977, 225);
@@ -55,8 +46,13 @@ public class Auto2TipSafeSolo extends RobotOpMode {
     // Control points for the long cross-field travel flower N -> shoot right (field-tunable).
     private final Pose park = poseFactory.of(9.6166, 117.2769, 0);
 
-    // Autonomous routine
-    public Command autoRoutine() {
+    @Override
+    protected Pose startPose() {
+        return start;
+    }
+
+    @Override
+    protected Command autoRoutine() {
         return sequential(
                 /* DELAY FOR SYSTEM INIT */
                 waitMs(1000),
@@ -85,33 +81,6 @@ public class Auto2TipSafeSolo extends RobotOpMode {
                 /* == STOP OPMODE */
                 AutoCommands.stopOpMode(this));
     }
-
-    @Override
-    public void onInit() {
-        Robot.follower.setPose(start);
-        Robot.follower.update();
-
-        robot.intake.raiseFlower();
-        robot.outtake.aimAt(0);
-        robot.outtake.stopIdling();
-        Tracker.setEnabled(true);
-        Tracker.setTrackingFrequency(50);
-
-        schedule(autoRoutine());
-    }
-
-    @Override
-    public void onTelemetry(Telemetry t) {
-        t.addData("Elapsed Time", autoTimer.seconds());
-    }
-
-    @Override
-    public void onStart() {
-        autoTimer.reset();
-    }
-
-    @Override
-    public void onUpdate() {}
 
     public Path goGrabGarden() {
         return Paths.line(start, goGrabGarden).linear(start, goGrabGarden);
